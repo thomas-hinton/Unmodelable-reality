@@ -376,7 +376,7 @@ def test_missing_income_is_not_declared_and_the_respondent_is_kept(tmp_path, cod
     assert row["unmet_healthcare_need"] == 1 and row["cost_barrier"] == 1
 
 
-def test_income_omitted_for_a_whole_country_is_not_available_not_not_declared(tmp_path):
+def test_income_omitted_for_a_whole_country_is_not_available_rather_than_not_declared(tmp_path):
     dataset = build(tmp_path, ess7=[
         respondent("EE", 1, hinctnta=float("nan")), respondent("FR", 1, hinctnta=88), respondent("FR", 2),
     ])
@@ -459,15 +459,16 @@ def test_income_non_response_table_by_country_and_wave_leaves_out_income_not_ava
 
     table = income_non_response_table(dataset)
 
-    rows = {(r.cntry, r.wave): (r.respondents, r.income_not_declared, r.income_not_declared_pct)
+    # countries: how many countries a row covers, so a total without Estonia says so.
+    rows = {(r.cntry, r.wave): (r.countries, r.respondents, r.income_not_declared, r.income_not_declared_pct)
             for r in table.itertuples()}
     assert rows == {
-        ("DE", 2014): (1, 0, 0.0),
-        ("FR", 2014): (4, 2, 50.0),
-        ("ESS-19", 2014): (5, 2, 40.0),
-        ("EE", 2023): (1, 0, 0.0),
-        ("FR", 2023): (2, 1, 50.0),
-        ("ESS-19", 2023): (3, 1, 33.3),
+        ("DE", 2014): (1, 1, 0, 0.0),
+        ("FR", 2014): (1, 4, 2, 50.0),
+        ("ESS-19", 2014): (2, 5, 2, 40.0),
+        ("EE", 2023): (1, 1, 0, 0.0),
+        ("FR", 2023): (1, 2, 1, 50.0),
+        ("ESS-19", 2023): (2, 3, 1, 33.3),
     }
     assert list(zip(table["wave"], table["cntry"])) == [
         (2014, "DE"), (2014, "FR"), (2014, "ESS-19"), (2023, "EE"), (2023, "FR"), (2023, "ESS-19")]
