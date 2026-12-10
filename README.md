@@ -8,7 +8,7 @@ EPF S9 course "Unmodelable Reality": a policy brief built only on European Socia
 
 ## Setup
 
-Requirements: [`uv`](https://docs.astral.sh/uv/). R is not used.
+Requirements: [`uv`](https://docs.astral.sh/uv/), and [Quarto](https://quarto.org/) to render the report. R and LaTeX are not used.
 
 ```bash
 uv sync          # creates .venv with Python 3.12 and the pinned dependencies from uv.lock
@@ -74,7 +74,59 @@ The script prints one `PASS`/`FAIL` line per check, then a "What to fix" list na
 
 A note on `anweight` in ESS7: the ESS weighting guide (V1.2, 2023) says `anweight` is only provided from round 9 on and must be derived as `pspwght * pweight` for earlier rounds. The ESS7 edition 2.3 release note on the ESS Data Portal (24 November 2023) says this edition adds `anweight` to the integrated file, so the script requires it. A missing `anweight` in ESS7 means an older edition.
 
-## Notebooks and report
+## Report
+
+The report is written in Quarto and rendered to PDF by Typst, which ships with Quarto: no LaTeX needed.
+
+### Installing Quarto without admin rights
+
+On Linux or WSL, unpack Quarto in your home folder and link it into `~/.local/bin` (which must be on your `PATH`):
+
+```bash
+QUARTO_VERSION=1.11.9
+mkdir -p ~/.local/opt ~/.local/bin
+curl -fsSL https://github.com/quarto-dev/quarto-cli/releases/download/v$QUARTO_VERSION/quarto-$QUARTO_VERSION-linux-amd64.tar.gz \
+  | tar -xz -C ~/.local/opt
+ln -sf ~/.local/opt/quarto-$QUARTO_VERSION/bin/quarto ~/.local/bin/quarto
+quarto --version
+```
+
+On Windows or macOS, use the installer from <https://quarto.org/docs/get-started/> (the Windows `.zip` needs no admin rights either).
+
+### Rendering
+
+From the repository root:
+
+```bash
+quarto render
+```
+
+This writes `report/report.pdf` (gitignored). `_quarto.yml` makes the repository root a Quarto project, so the report can include files from `outputs/`; it renders only `report/report.qmd`.
+
+### How the report is organised
+
+- `report/report.qmd`: the text, and in its YAML header the cover-page details (title, members, teacher, class, date; an optional group name for the running header) and the AI-use statement. The member names also fill the footer.
+- `report/typst-template.typ`, `report/typst-show.typ`: the EPF layout (cover page with the logo, running header with the short title and the group, footer "EPF Montpellier 2026-2027 · Page X of Y · member names"). Body pages are numbered from 1; the cover page is not counted.
+- `report/references.bib`: the bibliography, rendered in APA 7 by `report/apa.csl` (the official CSL style).
+- `report/assets/epf-logo.png`: the EPF logo, stored locally. `report/fonts/`: the Carlito font (SIL Open Font License), so the PDF looks the same on every machine.
+- Page budget: 5–10 pages for the four parts, annexes excluded. Set `part-page-break: true` in the YAML header to start each part on a new page, only if the budget allows it.
+- Figures and tables are included from `outputs/`, never copy-pasted. Each figure has a title that states the finding (the caption, above the figure), then a source line underneath, such as "Source: ESS7 ed. 2.3, ESS11 ed. 4.2, weighted (anweight), N = …", and must be readable in black and white. In `report.qmd`:
+
+  ```markdown
+  ::: {#fig-name}
+
+  ![](../outputs/figures/name.png){width=80%}
+
+  Source: ESS7 ed. 2.3, ESS11 ed. 4.2, weighted (anweight), N = ….
+
+  The title states the finding
+
+  :::
+  ```
+
+  `figures/placeholder.png` is written by `uv run python report/make_placeholder_figure.py`.
+
+## Notebooks
 
 Not written yet. Their commands will be added here when they exist.
 
@@ -82,6 +134,8 @@ Not written yet. Their commands will be added here when they exist.
 
 - `src/ess_access/`: Python code (`verify_raw_data.py`: the raw-data check).
 - `tests/`: tests, run on tiny synthetic `.sav` files written by the tests themselves.
+- `report/`: the Quarto report (see [Report](#report)).
+- `outputs/`: figures and tables exported for the report.
 - `data/`: raw and processed data, never committed.
 - `doc/`: course documents (instructions, lectures, practicals, readings).
 - `GLOSSARY.md`: the study's vocabulary.

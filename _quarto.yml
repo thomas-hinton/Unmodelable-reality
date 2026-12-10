@@ -1,0 +1,5 @@
+# Quarto project at the repository root, so that the report can include the
+# figures and tables exported to outputs/. Only the report is rendered.
+project:
+  render:
+    - report/report.qmd
