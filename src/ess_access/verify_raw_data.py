@@ -36,7 +36,7 @@ REQUIRED_VARIABLES = (
     # Healthcare need
     "health", "hlthhmp", "dshltgp", "dshltms",
     # social position and controls
-    "hinctnta", "hincfel", "eisced", "mainact", "agea", "gndr", "domicil",
+    "hinctnta", "hincfel", "eisced", "mainact", "mnactic", "agea", "gndr", "domicil",
     "region", "brncntr",
     # weights
     "dweight", "pspwght", "pweight", "anweight",
