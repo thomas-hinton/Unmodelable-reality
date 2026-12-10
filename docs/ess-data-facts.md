@@ -84,7 +84,7 @@ Card codes → Barriers (spec #2, user stories 8 and 22):
 - **`mainact` is filtered.** It is asked only "if more than one coded at F17a" (CB11 p. 278; CB7 p. 386), i.e. to respondents who ticked several activities, so 87–88 % are "Not applicable". The ESS variable for everyone's main activity is **`mnactic`** ("Main activity, last 7 days. All respondents. Post coded", CB7 p. 387; CB11 p. 278), with the same categories. Raised on #2.
 - **`agea`.** ESS11 ages are top-coded at 90 for anonymisation in all countries (CB11 p. 222: "Variable has been subject to anonymisation"; 178 ESS-19 respondents are at 90). ESS7 is not top-coded (maximum 114). Use an open top age group (e.g. 75+), which makes this harmless. Two Dutch ESS7 respondents are aged 14; they are in the ESS sample and should be kept.
 - **`dshltgp` / `dshltms`** come from a "code all that apply" question (Q7 E13 p. 34; Q11 D13 p. 38). "None of these" is `dshltnt`; missing is signalled by `dshltref`, `dshltdk`, `dshltna`.
-- **`region`.** The NUTS level is chosen by each country and sometimes changes between rounds (e.g. Sweden: NUTS 3 in ESS7, NUTS 2 in ESS11; DDR7 item 40 and CDR11 "NUTS level used for the regional variable" in each country report). Israel has a single region code in both waves. Regions are therefore usable within a wave, not as a variable harmonised across waves.
+- **`region`.** The NUTS level is chosen by each country and sometimes changes between rounds (e.g. Sweden: NUTS 3 in ESS7, NUTS 2 in ESS11; DDR7 item 40 and CDR11 "NUTS level used for the regional variable" in each country report). Israel has a single region code in both waves. Regions are therefore not harmonised across waves; **decision: `region` is not used in the analysis** (see the last section).
 
 ## 2. The filter and the reasons question
 
@@ -166,7 +166,7 @@ Sources: DDR7 item 37 "Mode of data collection" (country report, page given); CD
 
 Not counted as a mode change: ES, IL, LT and PL moved from paper to computer-assisted face-to-face interviewing. The interviewer still reads the questions in person, so this changes the instrument, not the mode. The report should say so in one line.
 
-France is in the list, with 4 % video interviews. A robustness check that drops every listed country would drop the country the study is about. Proposed instead, and raised on #2:
+France is in the list, with 4 % video interviews. A robustness check that drops every listed country would drop the country the study is about. Decided instead (raised and settled on #2):
 
 1. main robustness check: drop the **video interviews themselves** (`mode` = 2 in ESS11), which keeps every country and is possible because ESS11 records the mode for each respondent;
 2. country-level check: drop the countries where video interviews are a sizeable share, **NO (48 %), FI (27 %) and SE (12 %)** (threshold: 10 %).
@@ -286,14 +286,16 @@ Israel stays in the ESS-19 because it fielded the same health module, with the s
 
 ## Discrepancies with spec #2
 
-Raised as a comment on #2, with a proposed adjustment for each:
+Raised as a comment on #2 with a proposed adjustment for each, then decided by the owner on 2026-12-10 (decisions also recorded on #2). Preparation follows the decisions.
 
-1. `mainact` is a filtered question (87–88 % "Not applicable"); use `mnactic`.
-2. `medtrnu` is not "other / don't know": it is the follow-up for respondents without an Unmet healthcare need; the "don't know" reason is `medtrdk`.
-3. Estonia ESS7 has no `hinctnta` (omitted by the ESS), which affects the income quintiles and the wave × income model.
-4. The mode-change list includes France; proposed robustness check at respondent level (drop video interviews) plus country-level exclusion of NO, FI, SE.
-5. Reason items are coded 0, not missing, for respondents never asked; the Barrier rule above must be applied (consistent with the spec, recorded so that preparation cannot miss it).
-6. Refinement of user story 20: respondents with an Unmet healthcare need but no substantive reason marked (66 / 65) get every Barrier missing, not 0.
-7. Population "aged 15+": two Dutch ESS7 respondents are aged 14. Proposed: keep them (they are in the ESS sample and weights).
-8. `region` is not harmonised across waves (NUTS level chosen per country, changed e.g. in Sweden; one code for Israel): usable within a wave or as country-specific regions, not as one pooled 2014+2023 variable.
-9. New construction choice: `eisced` 55 "Other" (and 0) set to missing in the three education levels.
+| # | Fact | Decision |
+|---|---|---|
+| 1 | `mainact` is a filtered question (87–88 % "Not applicable") | Use `mnactic` instead; add it to the raw-data check. |
+| 2 | `medtrnu` is not "other / don't know"; the "don't know" reason is `medtrdk` | "Other" = `medtroth`. `medtrnu` is used only among `medtrun` = 2, to separate "no Healthcare need" from "need met". |
+| 3 | Estonia ESS7 has no `hinctnta` (omitted by the ESS) | Income category "not available", distinct from "not declared". EE 2014 is excluded from the wave × income model and from the 2014 income non-response annex; `hincfel` is used for EE 2014; one line in the report. |
+| 4 | The mode-change list (CH, FI, FR, GB, NL, NO, SE) includes France | Two robustness checks: (a) main, drop the video interviews (`mode` = 2 in ESS11), every country kept; (b) drop the countries with ≥ 10 % video interviews (NO, FI, SE). The PAPI → CAPI switch (ES, IL, LT, PL) gets one line in the report. |
+| 5 | Reason items are coded 0 for respondents never asked | Barriers are always derived from `medtrun` (rule in point 1), never from the items alone. |
+| 6 | 66 / 65 respondents with an Unmet healthcare need marked no substantive reason | Every Barrier missing for them, not 0. They count for the Prevalence of Unmet healthcare need, not for Barrier Prevalence or Composition. |
+| 7 | Two Dutch ESS7 respondents are aged 14 | Kept: the population is the ESS sample (15+, two documented exceptions). |
+| 8 | `region` is not harmonised across waves | `region` is dropped from the analysis; country fixed effects carry the national context and H3 rests on `domicil`. |
+| 9 | `eisced` 55 "Other" and 0 "not harmonisable" | Set to missing in the three education levels. |
