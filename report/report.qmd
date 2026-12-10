@@ -12,7 +12,7 @@ members:
   - "Ulysse Long"
   - "Camille Pech"
 teacher: "Valentin Brunel (IRD / MSH Sud)"
-class: "Class 3"
+class: "DEA2"
 date: 2026-12-11
 date-format: "D MMMM YYYY"
 school-year: "EPF Montpellier 2026-2027"
