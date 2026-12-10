@@ -9,7 +9,9 @@ $endif$
   short-title: [$short-title$],
   course: [$course$],
   course-code: [$course-code$],
+$if(group)$
   group: [$group$],
+$endif$
   members: ($for(members)$[$members$],$endfor$),
   teacher: [$teacher$],
   class: [$class$],

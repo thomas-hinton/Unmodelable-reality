@@ -105,7 +105,7 @@ This writes `report/report.pdf` (gitignored). `_quarto.yml` makes the repository
 
 ### How the report is organised
 
-- `report/report.qmd`: the text, and in its YAML header the cover-page details (title, group, members, teacher, class, date) and the AI-use statement. The member names also fill the footer.
+- `report/report.qmd`: the text, and in its YAML header the cover-page details (title, members, teacher, class, date; an optional group name for the running header) and the AI-use statement. The member names also fill the footer.
 - `report/typst-template.typ`, `report/typst-show.typ`: the EPF layout (cover page with the logo, running header with the short title and the group, footer "EPF Montpellier 2026-2027 · Page X of Y · member names"). Body pages are numbered from 1; the cover page is not counted.
 - `report/references.bib`: the bibliography, rendered in APA 7 by `report/apa.csl` (the official CSL style).
 - `report/assets/epf-logo.png`: the EPF logo, stored locally. `report/fonts/`: the Carlito font (SIL Open Font License), so the PDF looks the same on every machine.

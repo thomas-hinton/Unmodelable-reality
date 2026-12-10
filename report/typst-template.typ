@@ -93,7 +93,7 @@
   set page(
     header: {
       set text(size: small)
-      grid(columns: (1fr, auto), short-title, group)
+      grid(columns: (1fr, auto), short-title, if group != none { group })
       v(-0.5em)
       line(length: 100%, stroke: 0.4pt)
     },

@@ -5,10 +5,12 @@ subtitle: "Evidence from ESS7 (2014) and ESS11 (2023)"
 short-title: "Access to healthcare: from price to waiting times?"
 course: "Unmodelable Reality: Epistemology and Social Science Methods"
 course-code: "EPF S9"
-# Placeholders until the group list is known. `members` also fills the footer.
-group: "Group [to be confirmed]"
+# `members` also fills the footer. The group has no name: `group` (shown in
+# the running header) is left out.
 members:
-  - "[Group member names to be confirmed]"
+  - "Thomas Hinton"
+  - "Ulysse Long"
+  - "Camille Pech"
 teacher: "Valentin Brunel (IRD / MSH Sud)"
 class: "Class 3"
 date: 2026-12-11
