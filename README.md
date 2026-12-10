@@ -135,10 +135,11 @@ uv run jupyter lab                                                   # then "Res
 uv run jupyter nbconvert --to notebook --execute --inplace notebooks/01_preparation.ipynb
 ```
 
-Run notebook 01 before notebook 02, which reads the analysis dataset it writes.
+Run notebook 01 first: notebooks 02 and 03 read the analysis dataset it writes.
 
 - `notebooks/01_preparation.ipynb`: builds the analysis dataset with `ess_access.prepare` and writes it to `data/processed/analysis_dataset.parquet`; checks the respondents per country and wave against DDR7 and CDR11; exports the unweighted counts by country, wave and Barrier to `outputs/tables/unweighted_counts_unmet_healthcare_need_barriers.csv`.
-- `notebooks/02_descriptive_analysis.ipynb`: runs `ess_access.estimate` (about a minute): weighted Prevalence and Composition by country and wave, for France, the Comparison group and the ESS-19, each with its 95 % CI and unweighted n; prints the H1 verdicts for France and the ESS-19 with the figures behind them; exports Figure 2 (Barrier Composition) and Figure 5 (Unmet healthcare need Prevalence by country) to `outputs/figures/`, and `prevalence.csv`, `composition.csv` and `h1_verdict.csv` to `outputs/tables/`.
+- `notebooks/02_descriptive_analysis.ipynb`: runs `ess_access.estimate` (about a minute): weighted Prevalence and Composition by country and wave, for France, the Comparison group and the ESS-19, each with its 95 % CI and unweighted n; prints the H1 verdicts for France and the ESS-19 with the figures behind them; gives the descriptive social gradient of France in 2023 (Cost and Waiting barrier Prevalence by income quintile and by education); exports Figure 2 (Barrier Composition), Figure 3 (the social gradient of France 2023) and Figure 5 (Unmet healthcare need Prevalence by country) to `outputs/figures/`, and `prevalence.csv`, `composition.csv`, `social_gradient_france_2023.csv` and `h1_verdict.csv` to `outputs/tables/`.
+- `notebooks/03_analyses.ipynb`: runs `ess_access.models` (a few seconds): the H2 logistic regressions of the Waiting and Cost barriers, 2023, on the ESS-19 and France; prints the H2 verdict with the odds ratio behind it; the pooled 2014 + 2023 models with the wave × income interaction; the Lazarsfeld elaboration (income → Unmet healthcare need and → Waiting barrier, with and without Healthcare need), with a written reading; exports Figure 6 (predicted Prevalence by income quintile) to `outputs/figures/`, and `h2_odds_ratios.csv` (full output, for the annexes), `h2_key_odds_ratios.csv` (income and education, for Part 3), `h2_verdict.csv`, `h2_interaction_tests.csv` and `h2_predicted_by_income.csv` to `outputs/tables/`.
 
 ### Estimation rules
 
@@ -150,6 +151,17 @@ From spec #2 and issue #8, applied by `ess_access.estimate`:
 - **Comparison group**: the unweighted mean of the 18 country estimates other than France; its variance is the sum of the country variances over 18², the countries being independent samples.
 - **ESS-19**: the 19 countries pooled with `anweight`.
 - **H1** (pre-registered): confirmed if the Cost barrier Prevalence falls and the Waiting barrier Prevalence rises between 2014 and 2023, each with non-overlapping 95 % CIs; nuanced if only one of the two movements is observed; refuted otherwise. Computed for France and for the ESS-19.
+- **Social gradient by group** (Figure 3): each income quintile ("not declared" included) or education level is a domain of the whole country-wave sample, with Taylor CIs.
+
+### Regression rules
+
+From spec #2 and issue #10, applied by `ess_access.models`:
+
+- **Models**: weighted logistic regressions on the whole population (not only people with an Unmet healthcare need). Predictors: income quintile (reference Q1, "not declared" kept), education (reference low), age group, gender, urban/rural, Healthcare need (`health`, reference "very good"; `hlthhmp`, reference not hampered), and country fixed effects for the ESS-19.
+- **Weights and variance**: `anweight` for the ESS-19, `pspwght` for France alone; standard errors clustered by psu, made unique within country and wave (`statsmodels` GLM with `var_weights`). `samplics` has no logistic regression, so this is the practical equivalent of Taylor linearisation; the strata are not used, which makes the standard errors slightly conservative.
+- **Sample**: complete cases on the outcome and every control, Healthcare need included even in the models that leave it out, so that models with and without it compare the same respondents. A term whose respondents are all cases or all non-cases is separated: flagged `estimable` false, with no odds ratio.
+- **Pooled 2014 + 2023 model**: income × 2023 terms and country × wave fixed effects; the country-waves without income data (Estonia 2014) are left out. A joint Wald test says whether the income gradient changed.
+- **H2** (pre-registered): confirmed if the odds ratio of Q5 vs Q1 for the Waiting barrier, 2023, is below 1 with a 95 % CI excluding 1; refuted if the CI includes 1; an OR above 1 with a CI excluding 1 is an "inverse gradient", a separate finding. The ESS-19 model gives the verdict; France is reported.
 
 ### The analysis dataset
 
@@ -165,7 +177,7 @@ One row per respondent per wave, ESS-19 only (36,535 in 2014, 30,638 in 2023). R
 
 ## Repository layout
 
-- `src/ess_access/`: Python code (`verify_raw_data.py`: the raw-data check; `prepare.py`: the analysis dataset and the count table; `estimate.py`: Prevalence, Composition and the H1 verdict; `figures.py`: the report figures).
+- `src/ess_access/`: Python code (`verify_raw_data.py`: the raw-data check; `prepare.py`: the analysis dataset and the count table; `estimate.py`: Prevalence, Composition and the H1 and H2 verdicts; `models.py`: the weighted logistic regressions; `figures.py`: the report figures).
 - `notebooks/`: the analysis notebooks (see [Notebooks](#notebooks)).
 - `tests/`: tests, run on tiny synthetic `.sav` files written by the tests themselves.
 - `report/`: the Quarto report (see [Report](#report)).

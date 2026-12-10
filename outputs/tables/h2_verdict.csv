@@ -1,0 +1,3 @@
+model,verdict,term,odds_ratio,ci_low,ci_high,n
+"waiting_barrier, ESS-19, 2023, with Healthcare need",refuted,income_quintile: Q5,0.9525,0.7542,1.2029,29876
+"waiting_barrier, FR, 2023, with Healthcare need",refuted,income_quintile: Q5,0.7776,0.4545,1.3305,1750

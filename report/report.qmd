@@ -92,6 +92,24 @@ Unmet healthcare need rose in most ESS-19 countries between 2014 and 2023, but n
 
 *Comment on @fig-prevalence to be written in #17.*
 
+::: {#fig-social-gradient}
+
+![](../outputs/figures/fig3_social_gradient_france_2023.png){width=85%}
+
+{{< include ../outputs/figures/fig3_social_gradient_france_2023.source.md >}}
+
+In France in 2023, the Cost barrier falls with income, but the Waiting barrier does not, and it rises with education
+
+:::
+
+The H2 models are weighted logistic regressions with standard errors clustered
+by PSU (`statsmodels`): `samplics` has no logistic regression, so this is the
+practical equivalent of Taylor linearisation.
+
+*Comment on @fig-social-gradient and the H2 verdict to be written in #17,
+from `outputs/tables/h2_verdict.csv` and `h2_key_odds_ratios.csv` (Figure 6,
+`fig6_predicted_barriers_by_income.png`, is exported if the page budget allows it).*
+
 # Discussion and conclusion
 
 *Placeholder, about 1.5 pages: to be written in #17.* Ideal types
@@ -121,7 +139,8 @@ Unmet healthcare need rose in most ESS-19 countries between 2014 and 2023, but n
 
 ## D. Full regression output {.unnumbered}
 
-*Placeholder.*
+*Placeholder: from `outputs/tables/h2_odds_ratios.csv` (every H2 model, every
+term) and `h2_interaction_tests.csv`.*
 
 ## E. Robustness results {.unnumbered}
 

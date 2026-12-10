@@ -1,0 +1,19 @@
+group,level,indicator,area,wave,estimate,se,ci_low,ci_high,n,n_cases,weight,variance_method,design_fallback
+income_quintile,Q1,cost_barrier,FR,2023,4.106,1.437,1.279,6.933,221,9,pspwght,"Taylor linearisation (psu, stratum)",False
+income_quintile,Q1,waiting_barrier,FR,2023,16.161,2.69,10.868,21.454,221,37,pspwght,"Taylor linearisation (psu, stratum)",False
+income_quintile,Q2,cost_barrier,FR,2023,1.946,0.898,0.179,3.712,264,5,pspwght,"Taylor linearisation (psu, stratum)",False
+income_quintile,Q2,waiting_barrier,FR,2023,14.346,2.227,9.963,18.728,264,41,pspwght,"Taylor linearisation (psu, stratum)",False
+income_quintile,Q3,cost_barrier,FR,2023,1.304,0.729,-0.13,2.738,334,4,pspwght,"Taylor linearisation (psu, stratum)",False
+income_quintile,Q3,waiting_barrier,FR,2023,13.383,2.176,9.1,17.665,334,48,pspwght,"Taylor linearisation (psu, stratum)",False
+income_quintile,Q4,cost_barrier,FR,2023,0.0,0.0,0.0,0.0,435,0,pspwght,"Taylor linearisation (psu, stratum)",False
+income_quintile,Q4,waiting_barrier,FR,2023,15.922,1.982,12.022,19.822,435,67,pspwght,"Taylor linearisation (psu, stratum)",False
+income_quintile,Q5,cost_barrier,FR,2023,0.342,0.341,-0.329,1.012,323,1,pspwght,"Taylor linearisation (psu, stratum)",False
+income_quintile,Q5,waiting_barrier,FR,2023,17.325,2.384,12.633,22.016,323,53,pspwght,"Taylor linearisation (psu, stratum)",False
+income_quintile,not declared,cost_barrier,FR,2023,0.0,0.0,0.0,0.0,191,0,pspwght,"Taylor linearisation (psu, stratum)",False
+income_quintile,not declared,waiting_barrier,FR,2023,8.152,1.929,4.356,11.949,191,20,pspwght,"Taylor linearisation (psu, stratum)",False
+education,low,cost_barrier,FR,2023,1.504,0.764,0.001,3.007,318,4,pspwght,"Taylor linearisation (psu, stratum)",False
+education,low,waiting_barrier,FR,2023,7.911,1.632,4.701,11.122,318,24,pspwght,"Taylor linearisation (psu, stratum)",False
+education,medium,cost_barrier,FR,2023,1.01,0.33,0.361,1.659,979,10,pspwght,"Taylor linearisation (psu, stratum)",False
+education,medium,waiting_barrier,FR,2023,15.164,1.336,12.534,17.793,979,147,pspwght,"Taylor linearisation (psu, stratum)",False
+education,high,cost_barrier,FR,2023,1.133,0.509,0.133,2.134,463,5,pspwght,"Taylor linearisation (psu, stratum)",False
+education,high,waiting_barrier,FR,2023,21.372,1.89,17.653,25.091,463,95,pspwght,"Taylor linearisation (psu, stratum)",False

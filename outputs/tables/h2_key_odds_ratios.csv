@@ -1,0 +1,119 @@
+model,outcome,area,waves,healthcare_need,term,odds_ratio,ci_low,ci_high,p_value,estimable,n,n_cases,clusters,weight,converged
+"waiting_barrier, ESS-19, 2023, with Healthcare need",waiting_barrier,ESS-19,2023,True,income_quintile: Q2,1.086,0.8689,1.3574,0.4683,True,29876,3736,16821,anweight,True
+"waiting_barrier, ESS-19, 2023, with Healthcare need",waiting_barrier,ESS-19,2023,True,income_quintile: Q3,0.9444,0.7696,1.159,0.5842,True,29876,3736,16821,anweight,True
+"waiting_barrier, ESS-19, 2023, with Healthcare need",waiting_barrier,ESS-19,2023,True,income_quintile: Q4,0.9701,0.7801,1.2064,0.7852,True,29876,3736,16821,anweight,True
+"waiting_barrier, ESS-19, 2023, with Healthcare need",waiting_barrier,ESS-19,2023,True,income_quintile: Q5,0.9525,0.7542,1.2029,0.6829,True,29876,3736,16821,anweight,True
+"waiting_barrier, ESS-19, 2023, with Healthcare need",waiting_barrier,ESS-19,2023,True,income_quintile: not declared,0.652,0.5134,0.8281,0.0005,True,29876,3736,16821,anweight,True
+"waiting_barrier, ESS-19, 2023, with Healthcare need",waiting_barrier,ESS-19,2023,True,education: medium,1.024,0.8777,1.1947,0.7629,True,29876,3736,16821,anweight,True
+"waiting_barrier, ESS-19, 2023, with Healthcare need",waiting_barrier,ESS-19,2023,True,education: high,1.2553,1.0556,1.4928,0.0101,True,29876,3736,16821,anweight,True
+"waiting_barrier, FR, 2023, with Healthcare need",waiting_barrier,FR,2023,True,income_quintile: Q2,0.7904,0.4514,1.384,0.4105,True,1750,265,350,pspwght,True
+"waiting_barrier, FR, 2023, with Healthcare need",waiting_barrier,FR,2023,True,income_quintile: Q3,0.7227,0.4304,1.2133,0.2192,True,1750,265,350,pspwght,True
+"waiting_barrier, FR, 2023, with Healthcare need",waiting_barrier,FR,2023,True,income_quintile: Q4,0.7954,0.4788,1.3211,0.3765,True,1750,265,350,pspwght,True
+"waiting_barrier, FR, 2023, with Healthcare need",waiting_barrier,FR,2023,True,income_quintile: Q5,0.7776,0.4545,1.3305,0.3586,True,1750,265,350,pspwght,True
+"waiting_barrier, FR, 2023, with Healthcare need",waiting_barrier,FR,2023,True,income_quintile: not declared,0.4766,0.2449,0.9277,0.0292,True,1750,265,350,pspwght,True
+"waiting_barrier, FR, 2023, with Healthcare need",waiting_barrier,FR,2023,True,education: medium,1.9706,1.2114,3.2057,0.0063,True,1750,265,350,pspwght,True
+"waiting_barrier, FR, 2023, with Healthcare need",waiting_barrier,FR,2023,True,education: high,2.9159,1.6802,5.0604,0.0001,True,1750,265,350,pspwght,True
+"cost_barrier, ESS-19, 2023, with Healthcare need",cost_barrier,ESS-19,2023,True,income_quintile: Q2,0.6477,0.4022,1.0429,0.0739,True,29876,367,16821,anweight,True
+"cost_barrier, ESS-19, 2023, with Healthcare need",cost_barrier,ESS-19,2023,True,income_quintile: Q3,0.4854,0.2952,0.7982,0.0044,True,29876,367,16821,anweight,True
+"cost_barrier, ESS-19, 2023, with Healthcare need",cost_barrier,ESS-19,2023,True,income_quintile: Q4,0.2834,0.1538,0.5223,0.0001,True,29876,367,16821,anweight,True
+"cost_barrier, ESS-19, 2023, with Healthcare need",cost_barrier,ESS-19,2023,True,income_quintile: Q5,0.2091,0.1076,0.406,0.0,True,29876,367,16821,anweight,True
+"cost_barrier, ESS-19, 2023, with Healthcare need",cost_barrier,ESS-19,2023,True,income_quintile: not declared,0.2163,0.1031,0.4541,0.0001,True,29876,367,16821,anweight,True
+"cost_barrier, ESS-19, 2023, with Healthcare need",cost_barrier,ESS-19,2023,True,education: medium,1.0897,0.6955,1.7076,0.7076,True,29876,367,16821,anweight,True
+"cost_barrier, ESS-19, 2023, with Healthcare need",cost_barrier,ESS-19,2023,True,education: high,0.8543,0.528,1.3821,0.5211,True,29876,367,16821,anweight,True
+"cost_barrier, FR, 2023, with Healthcare need",cost_barrier,FR,2023,True,income_quintile: Q2,0.4231,0.111,1.6126,0.2077,True,1750,19,350,pspwght,True
+"cost_barrier, FR, 2023, with Healthcare need",cost_barrier,FR,2023,True,income_quintile: Q3,0.2563,0.0656,1.0003,0.05,True,1750,19,350,pspwght,True
+"cost_barrier, FR, 2023, with Healthcare need",cost_barrier,FR,2023,True,income_quintile: Q4,,,,,False,1750,19,350,pspwght,True
+"cost_barrier, FR, 2023, with Healthcare need",cost_barrier,FR,2023,True,income_quintile: Q5,0.0498,0.0061,0.41,0.0053,True,1750,19,350,pspwght,True
+"cost_barrier, FR, 2023, with Healthcare need",cost_barrier,FR,2023,True,income_quintile: not declared,,,,,False,1750,19,350,pspwght,True
+"cost_barrier, FR, 2023, with Healthcare need",cost_barrier,FR,2023,True,education: medium,0.63,0.1691,2.3477,0.4912,True,1750,19,350,pspwght,True
+"cost_barrier, FR, 2023, with Healthcare need",cost_barrier,FR,2023,True,education: high,1.1413,0.2069,6.2966,0.8795,True,1750,19,350,pspwght,True
+"waiting_barrier, ESS-19, 2014 + 2023, with Healthcare need",waiting_barrier,ESS-19,2014 + 2023,True,income_quintile: Q2,1.0283,0.8416,1.2563,0.7851,True,63674,6350,31259,anweight,True
+"waiting_barrier, ESS-19, 2014 + 2023, with Healthcare need",waiting_barrier,ESS-19,2014 + 2023,True,income_quintile: Q3,1.1109,0.8958,1.3776,0.3383,True,63674,6350,31259,anweight,True
+"waiting_barrier, ESS-19, 2014 + 2023, with Healthcare need",waiting_barrier,ESS-19,2014 + 2023,True,income_quintile: Q4,0.9863,0.7938,1.2256,0.901,True,63674,6350,31259,anweight,True
+"waiting_barrier, ESS-19, 2014 + 2023, with Healthcare need",waiting_barrier,ESS-19,2014 + 2023,True,income_quintile: Q5,1.0512,0.832,1.3283,0.6754,True,63674,6350,31259,anweight,True
+"waiting_barrier, ESS-19, 2014 + 2023, with Healthcare need",waiting_barrier,ESS-19,2014 + 2023,True,income_quintile: not declared,0.7027,0.5585,0.8842,0.0026,True,63674,6350,31259,anweight,True
+"waiting_barrier, ESS-19, 2014 + 2023, with Healthcare need",waiting_barrier,ESS-19,2014 + 2023,True,education: medium,1.0954,0.9777,1.2273,0.1162,True,63674,6350,31259,anweight,True
+"waiting_barrier, ESS-19, 2014 + 2023, with Healthcare need",waiting_barrier,ESS-19,2014 + 2023,True,education: high,1.2709,1.115,1.4487,0.0003,True,63674,6350,31259,anweight,True
+"waiting_barrier, ESS-19, 2014 + 2023, with Healthcare need",waiting_barrier,ESS-19,2014 + 2023,True,income_quintile: Q2 × 2023,1.0529,0.7828,1.4161,0.7333,True,63674,6350,31259,anweight,True
+"waiting_barrier, ESS-19, 2014 + 2023, with Healthcare need",waiting_barrier,ESS-19,2014 + 2023,True,income_quintile: Q3 × 2023,0.8396,0.6286,1.1216,0.2367,True,63674,6350,31259,anweight,True
+"waiting_barrier, ESS-19, 2014 + 2023, with Healthcare need",waiting_barrier,ESS-19,2014 + 2023,True,income_quintile: Q4 × 2023,0.9727,0.7241,1.3068,0.8544,True,63674,6350,31259,anweight,True
+"waiting_barrier, ESS-19, 2014 + 2023, with Healthcare need",waiting_barrier,ESS-19,2014 + 2023,True,income_quintile: Q5 × 2023,0.9026,0.6619,1.2308,0.5173,True,63674,6350,31259,anweight,True
+"waiting_barrier, ESS-19, 2014 + 2023, with Healthcare need",waiting_barrier,ESS-19,2014 + 2023,True,income_quintile: not declared × 2023,0.9315,0.6704,1.2942,0.6722,True,63674,6350,31259,anweight,True
+"waiting_barrier, FR, 2014 + 2023, with Healthcare need",waiting_barrier,FR,2014 + 2023,True,income_quintile: Q2,0.795,0.4594,1.3758,0.4123,True,3645,427,559,pspwght,True
+"waiting_barrier, FR, 2014 + 2023, with Healthcare need",waiting_barrier,FR,2014 + 2023,True,income_quintile: Q3,0.8178,0.4365,1.5319,0.5299,True,3645,427,559,pspwght,True
+"waiting_barrier, FR, 2014 + 2023, with Healthcare need",waiting_barrier,FR,2014 + 2023,True,income_quintile: Q4,0.5199,0.2833,0.9539,0.0346,True,3645,427,559,pspwght,True
+"waiting_barrier, FR, 2014 + 2023, with Healthcare need",waiting_barrier,FR,2014 + 2023,True,income_quintile: Q5,0.6969,0.3517,1.3809,0.3007,True,3645,427,559,pspwght,True
+"waiting_barrier, FR, 2014 + 2023, with Healthcare need",waiting_barrier,FR,2014 + 2023,True,income_quintile: not declared,0.1804,0.0519,0.6274,0.0071,True,3645,427,559,pspwght,True
+"waiting_barrier, FR, 2014 + 2023, with Healthcare need",waiting_barrier,FR,2014 + 2023,True,education: medium,1.2843,0.9222,1.7885,0.1386,True,3645,427,559,pspwght,True
+"waiting_barrier, FR, 2014 + 2023, with Healthcare need",waiting_barrier,FR,2014 + 2023,True,education: high,1.6146,1.0804,2.4129,0.0194,True,3645,427,559,pspwght,True
+"waiting_barrier, FR, 2014 + 2023, with Healthcare need",waiting_barrier,FR,2014 + 2023,True,income_quintile: Q2 × 2023,1.0731,0.4917,2.3421,0.8594,True,3645,427,559,pspwght,True
+"waiting_barrier, FR, 2014 + 2023, with Healthcare need",waiting_barrier,FR,2014 + 2023,True,income_quintile: Q3 × 2023,0.9606,0.4269,2.1617,0.9227,True,3645,427,559,pspwght,True
+"waiting_barrier, FR, 2014 + 2023, with Healthcare need",waiting_barrier,FR,2014 + 2023,True,income_quintile: Q4 × 2023,1.7769,0.8139,3.8796,0.149,True,3645,427,559,pspwght,True
+"waiting_barrier, FR, 2014 + 2023, with Healthcare need",waiting_barrier,FR,2014 + 2023,True,income_quintile: Q5 × 2023,1.3628,0.6009,3.0906,0.4587,True,3645,427,559,pspwght,True
+"waiting_barrier, FR, 2014 + 2023, with Healthcare need",waiting_barrier,FR,2014 + 2023,True,income_quintile: not declared × 2023,2.7515,0.669,11.317,0.1607,True,3645,427,559,pspwght,True
+"cost_barrier, ESS-19, 2014 + 2023, with Healthcare need",cost_barrier,ESS-19,2014 + 2023,True,income_quintile: Q2,0.6039,0.4188,0.8708,0.0069,True,63674,893,31259,anweight,True
+"cost_barrier, ESS-19, 2014 + 2023, with Healthcare need",cost_barrier,ESS-19,2014 + 2023,True,income_quintile: Q3,0.427,0.2815,0.6476,0.0001,True,63674,893,31259,anweight,True
+"cost_barrier, ESS-19, 2014 + 2023, with Healthcare need",cost_barrier,ESS-19,2014 + 2023,True,income_quintile: Q4,0.2278,0.1347,0.385,0.0,True,63674,893,31259,anweight,True
+"cost_barrier, ESS-19, 2014 + 2023, with Healthcare need",cost_barrier,ESS-19,2014 + 2023,True,income_quintile: Q5,0.1815,0.0931,0.3539,0.0,True,63674,893,31259,anweight,True
+"cost_barrier, ESS-19, 2014 + 2023, with Healthcare need",cost_barrier,ESS-19,2014 + 2023,True,income_quintile: not declared,0.3431,0.2023,0.5818,0.0001,True,63674,893,31259,anweight,True
+"cost_barrier, ESS-19, 2014 + 2023, with Healthcare need",cost_barrier,ESS-19,2014 + 2023,True,education: medium,0.9949,0.7512,1.3177,0.9718,True,63674,893,31259,anweight,True
+"cost_barrier, ESS-19, 2014 + 2023, with Healthcare need",cost_barrier,ESS-19,2014 + 2023,True,education: high,0.9425,0.6743,1.3175,0.7291,True,63674,893,31259,anweight,True
+"cost_barrier, ESS-19, 2014 + 2023, with Healthcare need",cost_barrier,ESS-19,2014 + 2023,True,income_quintile: Q2 × 2023,1.1218,0.6232,2.0194,0.7016,True,63674,893,31259,anweight,True
+"cost_barrier, ESS-19, 2014 + 2023, with Healthcare need",cost_barrier,ESS-19,2014 + 2023,True,income_quintile: Q3 × 2023,1.1981,0.639,2.2466,0.573,True,63674,893,31259,anweight,True
+"cost_barrier, ESS-19, 2014 + 2023, with Healthcare need",cost_barrier,ESS-19,2014 + 2023,True,income_quintile: Q4 × 2023,1.304,0.6036,2.8171,0.4994,True,63674,893,31259,anweight,True
+"cost_barrier, ESS-19, 2014 + 2023, with Healthcare need",cost_barrier,ESS-19,2014 + 2023,True,income_quintile: Q5 × 2023,1.1864,0.4596,3.0621,0.7239,True,63674,893,31259,anweight,True
+"cost_barrier, ESS-19, 2014 + 2023, with Healthcare need",cost_barrier,ESS-19,2014 + 2023,True,income_quintile: not declared × 2023,0.6681,0.2712,1.6459,0.3806,True,63674,893,31259,anweight,True
+"cost_barrier, FR, 2014 + 2023, with Healthcare need",cost_barrier,FR,2014 + 2023,True,income_quintile: Q2,0.3789,0.17,0.8446,0.0177,True,3645,99,559,pspwght,True
+"cost_barrier, FR, 2014 + 2023, with Healthcare need",cost_barrier,FR,2014 + 2023,True,income_quintile: Q3,0.4753,0.2341,0.9647,0.0394,True,3645,99,559,pspwght,True
+"cost_barrier, FR, 2014 + 2023, with Healthcare need",cost_barrier,FR,2014 + 2023,True,income_quintile: Q4,0.2163,0.0913,0.5128,0.0005,True,3645,99,559,pspwght,True
+"cost_barrier, FR, 2014 + 2023, with Healthcare need",cost_barrier,FR,2014 + 2023,True,income_quintile: Q5,0.1598,0.0482,0.5298,0.0027,True,3645,99,559,pspwght,True
+"cost_barrier, FR, 2014 + 2023, with Healthcare need",cost_barrier,FR,2014 + 2023,True,income_quintile: not declared,0.1552,0.0204,1.1822,0.0721,True,3645,99,559,pspwght,True
+"cost_barrier, FR, 2014 + 2023, with Healthcare need",cost_barrier,FR,2014 + 2023,True,education: medium,0.5392,0.2854,1.0184,0.0569,True,3645,99,559,pspwght,True
+"cost_barrier, FR, 2014 + 2023, with Healthcare need",cost_barrier,FR,2014 + 2023,True,education: high,0.902,0.4008,2.0298,0.8031,True,3645,99,559,pspwght,True
+"cost_barrier, FR, 2014 + 2023, with Healthcare need",cost_barrier,FR,2014 + 2023,True,income_quintile: Q2 × 2023,1.2867,0.2955,5.603,0.737,True,3645,99,559,pspwght,True
+"cost_barrier, FR, 2014 + 2023, with Healthcare need",cost_barrier,FR,2014 + 2023,True,income_quintile: Q3 × 2023,0.646,0.1402,2.9756,0.575,True,3645,99,559,pspwght,True
+"cost_barrier, FR, 2014 + 2023, with Healthcare need",cost_barrier,FR,2014 + 2023,True,income_quintile: Q4 × 2023,,,,,False,3645,99,559,pspwght,True
+"cost_barrier, FR, 2014 + 2023, with Healthcare need",cost_barrier,FR,2014 + 2023,True,income_quintile: Q5 × 2023,0.4485,0.0381,5.2799,0.5239,True,3645,99,559,pspwght,True
+"cost_barrier, FR, 2014 + 2023, with Healthcare need",cost_barrier,FR,2014 + 2023,True,income_quintile: not declared × 2023,,,,,False,3645,99,559,pspwght,True
+"unmet_healthcare_need, ESS-19, 2023, without Healthcare need",unmet_healthcare_need,ESS-19,2023,False,income_quintile: Q2,0.9796,0.8052,1.1918,0.8369,True,29936,4948,16840,anweight,True
+"unmet_healthcare_need, ESS-19, 2023, without Healthcare need",unmet_healthcare_need,ESS-19,2023,False,income_quintile: Q3,0.806,0.6724,0.9662,0.0197,True,29936,4948,16840,anweight,True
+"unmet_healthcare_need, ESS-19, 2023, without Healthcare need",unmet_healthcare_need,ESS-19,2023,False,income_quintile: Q4,0.8055,0.6658,0.9744,0.0259,True,29936,4948,16840,anweight,True
+"unmet_healthcare_need, ESS-19, 2023, without Healthcare need",unmet_healthcare_need,ESS-19,2023,False,income_quintile: Q5,0.7974,0.6449,0.9859,0.0365,True,29936,4948,16840,anweight,True
+"unmet_healthcare_need, ESS-19, 2023, without Healthcare need",unmet_healthcare_need,ESS-19,2023,False,income_quintile: not declared,0.5353,0.4346,0.6593,0.0,True,29936,4948,16840,anweight,True
+"unmet_healthcare_need, ESS-19, 2023, without Healthcare need",unmet_healthcare_need,ESS-19,2023,False,education: medium,1.0371,0.8998,1.1953,0.615,True,29936,4948,16840,anweight,True
+"unmet_healthcare_need, ESS-19, 2023, without Healthcare need",unmet_healthcare_need,ESS-19,2023,False,education: high,1.0279,0.8775,1.2042,0.7331,True,29936,4948,16840,anweight,True
+"unmet_healthcare_need, ESS-19, 2023, with Healthcare need",unmet_healthcare_need,ESS-19,2023,True,income_quintile: Q2,1.089,0.8918,1.3298,0.4029,True,29936,4948,16840,anweight,True
+"unmet_healthcare_need, ESS-19, 2023, with Healthcare need",unmet_healthcare_need,ESS-19,2023,True,income_quintile: Q3,0.9362,0.7778,1.1268,0.4855,True,29936,4948,16840,anweight,True
+"unmet_healthcare_need, ESS-19, 2023, with Healthcare need",unmet_healthcare_need,ESS-19,2023,True,income_quintile: Q4,0.958,0.7874,1.1657,0.6685,True,29936,4948,16840,anweight,True
+"unmet_healthcare_need, ESS-19, 2023, with Healthcare need",unmet_healthcare_need,ESS-19,2023,True,income_quintile: Q5,1.0005,0.8051,1.2433,0.9964,True,29936,4948,16840,anweight,True
+"unmet_healthcare_need, ESS-19, 2023, with Healthcare need",unmet_healthcare_need,ESS-19,2023,True,income_quintile: not declared,0.6322,0.5115,0.7815,0.0,True,29936,4948,16840,anweight,True
+"unmet_healthcare_need, ESS-19, 2023, with Healthcare need",unmet_healthcare_need,ESS-19,2023,True,education: medium,1.0825,0.9357,1.2523,0.2864,True,29936,4948,16840,anweight,True
+"unmet_healthcare_need, ESS-19, 2023, with Healthcare need",unmet_healthcare_need,ESS-19,2023,True,education: high,1.1757,1.0014,1.3803,0.048,True,29936,4948,16840,anweight,True
+"unmet_healthcare_need, FR, 2023, without Healthcare need",unmet_healthcare_need,FR,2023,False,income_quintile: Q2,0.7568,0.4573,1.2523,0.2782,True,1750,337,350,pspwght,True
+"unmet_healthcare_need, FR, 2023, without Healthcare need",unmet_healthcare_need,FR,2023,False,income_quintile: Q3,0.6046,0.3787,0.9654,0.0351,True,1750,337,350,pspwght,True
+"unmet_healthcare_need, FR, 2023, without Healthcare need",unmet_healthcare_need,FR,2023,False,income_quintile: Q4,0.6953,0.4449,1.0867,0.1107,True,1750,337,350,pspwght,True
+"unmet_healthcare_need, FR, 2023, without Healthcare need",unmet_healthcare_need,FR,2023,False,income_quintile: Q5,0.6476,0.3962,1.0584,0.083,True,1750,337,350,pspwght,True
+"unmet_healthcare_need, FR, 2023, without Healthcare need",unmet_healthcare_need,FR,2023,False,income_quintile: not declared,0.3283,0.1817,0.5931,0.0002,True,1750,337,350,pspwght,True
+"unmet_healthcare_need, FR, 2023, without Healthcare need",unmet_healthcare_need,FR,2023,False,education: medium,1.4717,0.9841,2.2011,0.0599,True,1750,337,350,pspwght,True
+"unmet_healthcare_need, FR, 2023, without Healthcare need",unmet_healthcare_need,FR,2023,False,education: high,2.0977,1.3165,3.3424,0.0018,True,1750,337,350,pspwght,True
+"unmet_healthcare_need, FR, 2023, with Healthcare need",unmet_healthcare_need,FR,2023,True,income_quintile: Q2,0.7897,0.4731,1.3181,0.3664,True,1750,337,350,pspwght,True
+"unmet_healthcare_need, FR, 2023, with Healthcare need",unmet_healthcare_need,FR,2023,True,income_quintile: Q3,0.6281,0.3906,1.01,0.055,True,1750,337,350,pspwght,True
+"unmet_healthcare_need, FR, 2023, with Healthcare need",unmet_healthcare_need,FR,2023,True,income_quintile: Q4,0.7228,0.4597,1.1367,0.1599,True,1750,337,350,pspwght,True
+"unmet_healthcare_need, FR, 2023, with Healthcare need",unmet_healthcare_need,FR,2023,True,income_quintile: Q5,0.6818,0.4144,1.1218,0.1317,True,1750,337,350,pspwght,True
+"unmet_healthcare_need, FR, 2023, with Healthcare need",unmet_healthcare_need,FR,2023,True,income_quintile: not declared,0.3533,0.1948,0.6409,0.0006,True,1750,337,350,pspwght,True
+"unmet_healthcare_need, FR, 2023, with Healthcare need",unmet_healthcare_need,FR,2023,True,education: medium,1.4851,0.9822,2.2456,0.0608,True,1750,337,350,pspwght,True
+"unmet_healthcare_need, FR, 2023, with Healthcare need",unmet_healthcare_need,FR,2023,True,education: high,2.1843,1.3489,3.5372,0.0015,True,1750,337,350,pspwght,True
+"waiting_barrier, ESS-19, 2023, without Healthcare need",waiting_barrier,ESS-19,2023,False,income_quintile: Q2,0.9822,0.7874,1.2251,0.8733,True,29876,3736,16821,anweight,True
+"waiting_barrier, ESS-19, 2023, without Healthcare need",waiting_barrier,ESS-19,2023,False,income_quintile: Q3,0.8202,0.6702,1.0037,0.0544,True,29876,3736,16821,anweight,True
+"waiting_barrier, ESS-19, 2023, without Healthcare need",waiting_barrier,ESS-19,2023,False,income_quintile: Q4,0.8239,0.6649,1.0208,0.0765,True,29876,3736,16821,anweight,True
+"waiting_barrier, ESS-19, 2023, without Healthcare need",waiting_barrier,ESS-19,2023,False,income_quintile: Q5,0.771,0.6123,0.9708,0.0269,True,29876,3736,16821,anweight,True
+"waiting_barrier, ESS-19, 2023, without Healthcare need",waiting_barrier,ESS-19,2023,False,income_quintile: not declared,0.5564,0.4395,0.7044,0.0,True,29876,3736,16821,anweight,True
+"waiting_barrier, ESS-19, 2023, without Healthcare need",waiting_barrier,ESS-19,2023,False,education: medium,0.9869,0.8473,1.1494,0.8654,True,29876,3736,16821,anweight,True
+"waiting_barrier, ESS-19, 2023, without Healthcare need",waiting_barrier,ESS-19,2023,False,education: high,1.1107,0.9353,1.319,0.2311,True,29876,3736,16821,anweight,True
+"waiting_barrier, FR, 2023, without Healthcare need",waiting_barrier,FR,2023,False,income_quintile: Q2,0.7532,0.4335,1.3086,0.3146,True,1750,265,350,pspwght,True
+"waiting_barrier, FR, 2023, without Healthcare need",waiting_barrier,FR,2023,False,income_quintile: Q3,0.6868,0.4119,1.145,0.1497,True,1750,265,350,pspwght,True
+"waiting_barrier, FR, 2023, without Healthcare need",waiting_barrier,FR,2023,False,income_quintile: Q4,0.7561,0.4553,1.2556,0.28,True,1750,265,350,pspwght,True
+"waiting_barrier, FR, 2023, without Healthcare need",waiting_barrier,FR,2023,False,income_quintile: Q5,0.7266,0.4266,1.2374,0.2396,True,1750,265,350,pspwght,True
+"waiting_barrier, FR, 2023, without Healthcare need",waiting_barrier,FR,2023,False,income_quintile: not declared,0.4348,0.2256,0.8379,0.0128,True,1750,265,350,pspwght,True
+"waiting_barrier, FR, 2023, without Healthcare need",waiting_barrier,FR,2023,False,education: medium,1.931,1.201,3.1046,0.0066,True,1750,265,350,pspwght,True
+"waiting_barrier, FR, 2023, without Healthcare need",waiting_barrier,FR,2023,False,education: high,2.756,1.6191,4.6913,0.0002,True,1750,265,350,pspwght,True
