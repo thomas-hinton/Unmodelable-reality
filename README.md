@@ -135,7 +135,7 @@ uv run jupyter lab                                                   # then "Res
 uv run jupyter nbconvert --to notebook --execute --inplace notebooks/01_preparation.ipynb
 ```
 
-- `notebooks/01_preparation.ipynb`: builds the analysis dataset with `ess_access.prepare` and writes it to `data/processed/analysis_dataset.parquet`; checks the respondents per country and wave against DDR7 and CDR11; exports the unweighted counts by country, wave and Barrier to `outputs/tables/unweighted_counts_unmet_need_barriers.csv`.
+- `notebooks/01_preparation.ipynb`: builds the analysis dataset with `ess_access.prepare` and writes it to `data/processed/analysis_dataset.parquet`; checks the respondents per country and wave against DDR7 and CDR11; exports the unweighted counts by country, wave and Barrier to `outputs/tables/unweighted_counts_unmet_healthcare_need_barriers.csv`.
 
 ### The analysis dataset
 
@@ -145,7 +145,7 @@ One row per respondent per wave, ESS-19 only (36,535 in 2014, 30,638 in 2023). R
 - `unmet_healthcare_need`: 1 / 0 from `medtrun`; missing for refusal, don't know, no answer.
 - Barriers, for everyone: 0 without an Unmet healthcare need; with one, 1 if the reason is marked. `cost_barrier` = `medtrnp`; `waiting_barrier` = `medtrwl` or `medtrnaa`; `geographic_barrier` = `medtrnl`; `supply_barrier` = Waiting or Geographic. Single items: `time_off_work` (`medtrnt`), `other_commitments` (`medtroc`), `waiting_list` (`medtrwl`), `no_appointment` (`medtrnaa`), `other_reason` (`medtroth`). Every one is missing when the Unmet healthcare need is missing, or when only refusal / don't know / no answer was marked as a reason.
 - `did_not_need_care`: from `medtrnu`, only among respondents without an Unmet healthcare need (1 did not need care, 0 got the care needed).
-- Covariates with every missing-value code set to missing: `health`, `hlthhmp`, `dshltgp`, `dshltms`, `hinctnta`, `hincfel`, `eisced` (0 and 55 also missing), `mnactic`, `agea`, `gndr`, `domicil`, `brncntr`.
+- Covariates with every missing-value code set to missing: `health`, `hlthhmp`, `dshltgp`, `dshltms`, `hinctnta`, `hincfel`, `eisced` (0 and 55 also missing), `mnactic`, `agea`, `gndr`, `domicil`, `brncntr`. `income_not_available` marks the country-waves without any income data (Estonia 2014, omitted by the ESS), as distinct from income not declared by a respondent.
 - Weights `anweight`, `pspwght`, `pweight`, `dweight`; design variables `psu`, `stratum` (from the SDDF for ESS7, on `cntry` + `idno`) and `design_info_missing` (country-waves where some respondent lacks them).
 - `collection_mode` per country and wave, `mode_changed` (CH, FI, FR, GB, NL, NO, SE), `video_interview` (ESS11 `mode` = 2).
 

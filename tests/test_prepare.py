@@ -98,7 +98,7 @@ def test_respondent_without_unmet_need_gets_zero_on_every_barrier(tmp_path):
 
 @pytest.mark.parametrize("code", [7, 8, 9])
 @pytest.mark.parametrize("declare_missing", [True, False], ids=["declared", "undeclared"])
-def test_missing_unmet_need_code_is_missing_never_no(tmp_path, code, declare_missing):
+def test_missing_unmet_healthcare_need_code_is_missing_never_no(tmp_path, code, declare_missing):
     # Not routed to the reasons, so the file says 0 ("Not marked") on every item.
     dataset = build(tmp_path, ess11=[respondent(medtrun=code, medtrnu=code, medtrnap=1)],
                     declare_missing=declare_missing)
@@ -337,3 +337,15 @@ def test_analysis_dataset_is_written_to_the_processed_folder_and_reads_back(tmp_
 
     assert path.parent == tmp_path / "processed"
     pd.testing.assert_frame_equal(pd.read_parquet(path), dataset)
+
+
+def test_income_not_available_is_distinct_from_income_not_declared(tmp_path):
+    # Estonia ESS7: the ESS omitted hinctnta for the whole country (system-missing).
+    dataset = build(tmp_path, ess7=[
+        respondent("EE", 1, hinctnta=float("nan")), respondent("EE", 2, hinctnta=float("nan")),
+        respondent("FR", 1, hinctnta=77), respondent("FR", 2),
+    ])
+
+    flags = {(r.cntry, r.idno): r.income_not_available for r in dataset[dataset["wave"] == 2014].itertuples()}
+    assert flags == {("EE", 1): True, ("EE", 2): True, ("FR", 1): False, ("FR", 2): False}
+    assert all(is_missing(only(dataset, 2014, c, 1)["hinctnta"]) for c in ("EE", "FR"))

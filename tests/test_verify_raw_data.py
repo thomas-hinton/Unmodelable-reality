@@ -17,7 +17,7 @@ REQUIRED_VARIABLES = [
     "medtrun", "medtrnp", "medtrnt", "medtroc", "medtrnl", "medtrwl",
     "medtrnaa", "medtroth", "medtrnu",
     "health", "hlthhmp", "dshltgp", "dshltms",
-    "hinctnta", "hincfel", "eisced", "mainact", "agea", "gndr", "domicil",
+    "hinctnta", "hincfel", "eisced", "mainact", "mnactic", "agea", "gndr", "domicil",
     "region", "brncntr",
     "dweight", "pspwght", "pweight", "anweight",
 ]

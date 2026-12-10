@@ -14,12 +14,23 @@ import numpy as np
 import pandas as pd
 import pyreadstat
 
-from ess_access.verify_raw_data import DEFAULT_RAW_DIR, ESS_19, sav_files_in
+from ess_access.verify_raw_data import (
+    DEFAULT_RAW_DIR, DESIGN_VARIABLES, ESS7, ESS11, ESS_19, JOIN_KEYS, sav_files_in,
+)
 
 # ESS round -> wave label used in the analysis.
 WAVES = {7: 2014, 11: 2023}
 
 REASON_ITEMS = ("medtrnp", "medtrnt", "medtroc", "medtrnl", "medtrwl", "medtrnaa", "medtroth")
+
+# Each Barrier and the reason items it is made of: a respondent has the Barrier if
+# any of its items is marked (card codes in docs/ess-data-facts.md, point 1).
+BARRIER_ITEMS = {
+    "cost_barrier": ("medtrnp",),
+    "waiting_barrier": ("medtrwl", "medtrnaa"),
+    "geographic_barrier": ("medtrnl",),
+    "supply_barrier": ("medtrwl", "medtrnaa", "medtrnl"),
+}
 
 # Single reason items kept as their own flags: the patient-side reasons, the two
 # halves of the Waiting barrier (for robustness) and "Other".
@@ -57,15 +68,14 @@ VALID_VALUES: dict[str, range | tuple[int, ...]] = {
 COVARIATES = ("health", "hlthhmp", "dshltgp", "dshltms", "hinctnta", "hincfel", "eisced",
               "mnactic", "agea", "gndr", "domicil", "brncntr")
 
-INDICATORS = ("unmet_healthcare_need", "cost_barrier", "waiting_barrier", "geographic_barrier",
-              "supply_barrier", *SINGLE_ITEMS, "did_not_need_care")
+INDICATORS = ("unmet_healthcare_need", *BARRIER_ITEMS, *SINGLE_ITEMS, "did_not_need_care")
 WEIGHTS = ("anweight", "pspwght", "pweight", "dweight")
-DESIGN = ("psu", "stratum", "design_info_missing")
+DESIGN = (*DESIGN_VARIABLES, "design_info_missing")
 MODE = ("collection_mode", "mode_changed", "video_interview")
 
 # The columns of the analysis dataset, in order.
 ANALYSIS_COLUMNS = ("cntry", "idno", "essround", "wave", *INDICATORS, *COVARIATES,
-                    *WEIGHTS, *DESIGN, *MODE)
+                    "income_not_available", *WEIGHTS, *DESIGN, *MODE)
 
 
 def clean_missing_codes(frame: pd.DataFrame) -> pd.DataFrame:
@@ -115,8 +125,8 @@ def add_mode(frame: pd.DataFrame) -> pd.DataFrame:
 
 # Raw columns read from the files. psu, stratum and mode are read where they exist:
 # ESS7 has none of them (its psu and stratum are in the SDDF).
-RAW_COLUMNS = ("cntry", "idno", "essround", *VALID_VALUES, *WEIGHTS)
-RAW_COLUMNS_IF_PRESENT = ("psu", "stratum", "mode")
+RAW_COLUMNS = (*JOIN_KEYS, "essround", *VALID_VALUES, *WEIGHTS)
+RAW_COLUMNS_IF_PRESENT = (*DESIGN_VARIABLES, "mode")
 
 
 def read_single_sav(folder: Path, columns: tuple[str, ...],
@@ -144,8 +154,8 @@ def keep_ess19(frame: pd.DataFrame) -> pd.DataFrame:
 
 
 def load_wave(raw_dir: Path, essround: int) -> pd.DataFrame:
-    frame = keep_ess19(read_single_sav(raw_dir / f"ess{essround}" / "data",
-                                       RAW_COLUMNS, RAW_COLUMNS_IF_PRESENT))
+    spec = {7: ESS7, 11: ESS11}[essround]
+    frame = keep_ess19(read_single_sav(spec.folder(raw_dir, "data"), RAW_COLUMNS, RAW_COLUMNS_IF_PRESENT))
     frame["wave"] = frame["essround"].map(WAVES)
     return clean_missing_codes(frame)
 
@@ -156,14 +166,14 @@ def add_ess7_design(ess7: pd.DataFrame, raw_dir: Path) -> pd.DataFrame:
     From round 9 on they are in the integrated file; for rounds 7 and 8 they are
     only in the SDDF (ESS weighting guide, section 4.1).
     """
-    sddf = keep_ess19(read_single_sav(raw_dir / "ess7" / "sddf", ("cntry", "idno", "psu", "stratum")))
-    return ess7.drop(columns=["psu", "stratum"], errors="ignore").merge(
-        sddf, how="left", on=["cntry", "idno"], validate="many_to_one")
+    sddf = keep_ess19(read_single_sav(ESS7.folder(raw_dir, "sddf"), (*JOIN_KEYS, *DESIGN_VARIABLES)))
+    return ess7.drop(columns=list(DESIGN_VARIABLES), errors="ignore").merge(
+        sddf, how="left", on=list(JOIN_KEYS), validate="many_to_one")
 
 
 def flag_missing_design(frame: pd.DataFrame) -> pd.DataFrame:
     """Flag the country-waves where some respondent has no psu or stratum."""
-    lacking = frame[["psu", "stratum"]].isna().any(axis=1)
+    lacking = frame[list(DESIGN_VARIABLES)].isna().any(axis=1)
     frame["design_info_missing"] = lacking.groupby([frame["wave"], frame["cntry"]]).transform("any")
     return frame
 
@@ -181,6 +191,7 @@ def add_indicators(frame: pd.DataFrame) -> pd.DataFrame:
     reasons_known = (frame[list(REASON_ITEMS)] == 1).any(axis=1)
 
     def barrier(items: list[str]) -> pd.Series:
+        """Barrier rule: 0 without an Unmet healthcare need, else 1 if an item is marked."""
         marked = (frame[items] == 1).any(axis=1).astype(float)
         value = pd.Series(np.nan, index=frame.index)
         value[unmet == 0] = 0.0
@@ -188,10 +199,8 @@ def add_indicators(frame: pd.DataFrame) -> pd.DataFrame:
         value[known] = marked[known]
         return value
 
-    frame["cost_barrier"] = barrier(["medtrnp"])
-    frame["waiting_barrier"] = barrier(["medtrwl", "medtrnaa"])
-    frame["geographic_barrier"] = barrier(["medtrnl"])
-    frame["supply_barrier"] = barrier(["medtrwl", "medtrnaa", "medtrnl"])
+    for column, items in BARRIER_ITEMS.items():
+        frame[column] = barrier(list(items))
     for column, item in SINGLE_ITEMS.items():
         frame[column] = barrier([item])
 
@@ -202,16 +211,28 @@ def add_indicators(frame: pd.DataFrame) -> pd.DataFrame:
     return frame
 
 
+def flag_income_not_available(frame: pd.DataFrame) -> pd.DataFrame:
+    """Flag the country-waves with no income data at all (decision 3 of the facts note).
+
+    Estonia ESS7: the ESS omitted ``hinctnta`` from the integrated file. That is
+    income "not available", distinct from income "not declared" (77 / 88 / 99) by
+    a respondent, which is missing only for that respondent.
+    """
+    no_income = frame["hinctnta"].isna()
+    frame["income_not_available"] = no_income.groupby([frame["wave"], frame["cntry"]]).transform("all")
+    return frame
+
+
 def build_analysis_dataset(raw_dir: Path = DEFAULT_RAW_DIR) -> pd.DataFrame:
     """Build the analysis dataset from the raw files in ``raw_dir``."""
     ess7 = add_ess7_design(load_wave(raw_dir, 7), raw_dir)
     stacked = pd.concat([ess7, load_wave(raw_dir, 11)], ignore_index=True)
-    dataset = add_mode(flag_missing_design(add_indicators(stacked)))
+    dataset = add_mode(flag_missing_design(flag_income_not_available(add_indicators(stacked))))
     return dataset[list(ANALYSIS_COLUMNS)].reset_index(drop=True)
 
 
 # Indicators counted in the count table: the Barriers, then the single items.
-COUNTED = ("cost_barrier", "waiting_barrier", "geographic_barrier", "supply_barrier", *SINGLE_ITEMS)
+COUNTED = (*BARRIER_ITEMS, *SINGLE_ITEMS)
 ESS19_TOTAL = "ESS-19"
 
 
@@ -231,6 +252,7 @@ def count_table(dataset: pd.DataFrame) -> pd.DataFrame:
         "respondents": 1,
         "unmet_healthcare_need_missing": dataset["unmet_healthcare_need"].isna(),
         "unmet_healthcare_need": dataset["unmet_healthcare_need"] == 1,
+        # The reasons are unknown when the Unmet healthcare need is known but a Barrier is not.
         "barriers_unknown": (dataset["unmet_healthcare_need"] == 1) & dataset["cost_barrier"].isna(),
         **{column: dataset[column] == 1 for column in COUNTED},
     })
