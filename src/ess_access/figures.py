@@ -59,6 +59,23 @@ def source_line(weighting: str, n: int, base: str) -> str:
     return f"Source: {EDITIONS}, weighted ({weighting}), N = {n:,} {base}."
 
 
+def composition_source(composition: pd.DataFrame) -> str:
+    """Source line of Figure 2: N = the bases of its four bars."""
+    bars = composition[composition["area"].isin([FRANCE, COMPARISON_GROUP])
+                       & (composition["indicator"] == "cost_barrier")]
+    return source_line("pspwght within each country; Comparison group = unweighted mean of the "
+                       "18 country estimates", int(bars["n"].sum()),
+                       "respondents with an Unmet healthcare need and known reasons")
+
+
+def prevalence_by_country_source(prevalence: pd.DataFrame,
+                                 indicator: str = "unmet_healthcare_need") -> str:
+    """Source line of Figure 5: N = the ESS-19 bases of both waves."""
+    pool = prevalence[(prevalence["area"] == ESS19) & (prevalence["indicator"] == indicator)]
+    return source_line("pspwght within each country; anweight for the ESS-19", int(pool["n"].sum()),
+                       "respondents in the ESS-19, both waves")
+
+
 def _style(ax: plt.Axes) -> None:
     ax.spines[["top", "right"]].set_visible(False)
 

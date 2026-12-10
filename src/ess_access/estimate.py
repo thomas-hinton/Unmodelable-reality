@@ -20,21 +20,36 @@ with warnings.catch_warnings():
 
 from ess_access.prepare import BARRIER_ITEMS, ESS19_TOTAL, SINGLE_ITEMS
 
-# What is estimated: the Unmet healthcare need, the Barriers, then the single reason items.
-INDICATORS = ("unmet_healthcare_need", *BARRIER_ITEMS, *SINGLE_ITEMS)
-
-# The Barriers and single reason items, whose Composition is estimated.
+# The Barriers and the single reason items (kept for the robustness checks).
 REASONS = (*BARRIER_ITEMS, *SINGLE_ITEMS)
 
 PREVALENCE_UNIT = "% of the population"
 COMPOSITION_UNIT = "% of people with an Unmet healthcare need"
 
+
+@dataclass(frozen=True)
+class Measure:
+    """What a table measures: its name, its unit, its indicators and its base."""
+
+    name: str
+    unit: str
+    indicators: tuple[str, ...]
+    among_unmet: bool  # base: people with an Unmet healthcare need only, or everyone
+
+
+PREVALENCE = Measure("Prevalence", PREVALENCE_UNIT, ("unmet_healthcare_need", *REASONS), among_unmet=False)
+COMPOSITION = Measure("Composition", COMPOSITION_UNIT, REASONS, among_unmet=True)
+
+# Weights (spec #2): pspwght within one country, anweight for pooled estimates.
+COUNTRY_WEIGHT, POOLED_WEIGHT = "pspwght", "anweight"
+
 TABLE_COLUMNS = ("measure", "unit", "indicator", "area", "wave", "estimate", "se", "ci_low", "ci_high",
                  "n", "n_cases", "weight", "variance_method", "design_fallback")
 
+# Areas of the tables, besides the country codes.
 FRANCE = "FR"
 COMPARISON_GROUP = "Comparison group"
-ESS19 = ESS19_TOTAL
+ESS19 = ESS19_TOTAL  # the ESS-19 pool, labelled as in the count table
 
 TAYLOR = "Taylor linearisation (psu, stratum)"
 # Fallbacks where design information is missing for a country (spec #2): standard
@@ -106,44 +121,43 @@ def _comparison_group(countries: pd.DataFrame) -> dict:
     se = float(np.sqrt((others["se"] ** 2).sum())) / len(others)
     return {"estimate": estimate, "se": se, "ci_low": estimate - Z_95 * se,
             "ci_high": estimate + Z_95 * se, "n": int(others["n"].sum()),
-            "n_cases": int(others["n_cases"].sum()), "weight": "pspwght",
+            "n_cases": int(others["n_cases"].sum()), "weight": COUNTRY_WEIGHT,
             "variance_method": MEAN_OF_COUNTRIES, "design_fallback": bool(others["design_fallback"].any())}
 
 
-def _table(dataset: pd.DataFrame, measure: str) -> pd.DataFrame:
-    among_unmet = measure == "Composition"
-    unit = COMPOSITION_UNIT if among_unmet else PREVALENCE_UNIT
-    indicators = REASONS if among_unmet else INDICATORS
+def _table(dataset: pd.DataFrame, measure: Measure) -> pd.DataFrame:
     rows = []
     for wave, in_wave in dataset.groupby("wave"):
-        for indicator in indicators:
-            label = {"measure": measure, "unit": unit, "indicator": indicator, "wave": wave}
+        for indicator in measure.indicators:
+            label = {"measure": measure.name, "unit": measure.unit, "indicator": indicator, "wave": wave}
             countries = pd.DataFrame(
-                [{**label, "area": cntry, **_estimate(frame, indicator, "pspwght", among_unmet)}
+                [{**label, "area": cntry, **_estimate(frame, indicator, COUNTRY_WEIGHT, measure.among_unmet)}
                  for cntry, frame in in_wave.groupby("cntry")])
             rows += countries.to_dict("records")
             if (countries["area"] != FRANCE).any():
                 rows.append({**label, "area": COMPARISON_GROUP, **_comparison_group(countries)})
-            rows.append({**label, "area": ESS19, **_estimate(in_wave, indicator, "anweight", among_unmet)})
+            rows.append({**label, "area": ESS19,
+                         **_estimate(in_wave, indicator, POOLED_WEIGHT, measure.among_unmet)})
     return pd.DataFrame(rows, columns=list(TABLE_COLUMNS))
 
 
 def prevalence(dataset: pd.DataFrame) -> pd.DataFrame:
-    """Weighted Prevalence (primary measure) of the Unmet healthcare need and of each Barrier.
+    """Weighted Prevalence (primary measure) of the Unmet healthcare need, each Barrier and single item.
 
-    The base is everyone whose indicator is known. One row per indicator, area and wave.
+    The base is everyone whose indicator is known. One row per indicator, area
+    (each country, the Comparison group, the ESS-19) and wave.
     """
-    return _table(dataset, "Prevalence")
+    return _table(dataset, PREVALENCE)
 
 
 def composition(dataset: pd.DataFrame) -> pd.DataFrame:
-    """Weighted Composition (secondary measure) of the Barriers.
+    """Weighted Composition (secondary measure) of the Barriers and single reason items.
 
     The base is the respondents with an Unmet healthcare need whose reasons are
     known. A respondent can cite several Barriers, so the shares do not sum to
-    100 %. One row per Barrier, area and wave.
+    100 %. One row per Barrier or item, area and wave.
     """
-    return _table(dataset, "Composition")
+    return _table(dataset, COMPOSITION)
 
 
 # The two waves compared, and the pre-registered H1 criterion (spec #2, user story 37).
@@ -174,6 +188,13 @@ class H1Verdict:
             lines.append(f"  {figure.indicator} {figure.wave}: {figure.estimate:.1f} % "
                          f"[{figure.ci_low:.1f}, {figure.ci_high:.1f}] ({PREVALENCE_UNIT}, n = {figure.n:,})")
         return "\n".join(lines)
+
+    def to_frame(self) -> pd.DataFrame:
+        """The verdict and its figures, one row per Barrier and wave, for export."""
+        frame = self.figures.assign(area=self.area, verdict=self.verdict, cost_fell=self.cost_fell,
+                                    waiting_rose=self.waiting_rose)
+        return frame[["area", "verdict", "cost_fell", "waiting_rose", "indicator", "wave",
+                      "estimate", "ci_low", "ci_high", "n"]]
 
 
 def h1_verdict(prevalence_table: pd.DataFrame, area: str) -> H1Verdict:
