@@ -18,10 +18,8 @@ data/processed/**
 !data/processed/README.md
 
 # Quarto: cache and build outputs. The report PDF is rebuilt with `quarto render`.
-.quarto/
+/.quarto/
 **/*.quarto_ipynb
 report/report.pdf
 report/report.typ
 report/report_files/
-
-/.quarto/
