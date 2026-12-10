@@ -1,0 +1,200 @@
+"""Tests for the estimation module, run on small synthetic analysis datasets.
+
+Each test builds an analysis dataset by hand, with the columns the preparation
+module produces, and checks the tables or verdicts that come out against
+answers worked out by hand.
+"""
+
+import pandas as pd
+import pytest
+
+from ess_access.estimate import composition, h1_verdict, prevalence
+from ess_access.verify_raw_data import ESS_19
+
+BARRIERS = ["cost_barrier", "waiting_barrier", "geographic_barrier", "supply_barrier"]
+SINGLE_ITEMS = ["time_off_work", "other_commitments", "waiting_list", "no_appointment", "other_reason"]
+
+
+def person(cntry="FR", wave=2014, unmet=0, barriers=(), weight=1.0, psu=None, stratum=1):
+    """One respondent of the analysis dataset.
+
+    ``unmet`` is the Unmet healthcare need (1, 0 or None for missing);
+    ``barriers`` lists the Barriers and single items marked. ``weight`` is used
+    as both ``pspwght`` and ``anweight``. The psu defaults to the respondent
+    itself (an unclustered design).
+    """
+    def flag(column):
+        if unmet is None:
+            return None
+        return float(column in barriers) if unmet == 1 else 0.0
+
+    return {
+        "cntry": cntry, "wave": wave,
+        "unmet_healthcare_need": None if unmet is None else float(unmet),
+        **{column: flag(column) for column in (*BARRIERS, *SINGLE_ITEMS)},
+        "pspwght": weight, "anweight": weight,
+        "psu": None if psu is None else f"{cntry}-{wave}-psu{psu}",
+        "stratum": f"{cntry}-{wave}-stratum{stratum}",
+        "design_info_missing": False,
+    }
+
+
+def dataset(rows):
+    """The analysis dataset made of ``rows``; a respondent without a psu is its own psu."""
+    frame = pd.DataFrame(rows)
+    frame["idno"] = range(len(frame))
+    own_psu = "own-" + frame["idno"].astype(str)
+    frame["psu"] = frame["psu"].where(frame["psu"].notna(), own_psu)
+    return frame
+
+
+def row(table, indicator, area="FR", wave=2014):
+    found = table[(table["indicator"] == indicator) & (table["area"] == area) & (table["wave"] == wave)]
+    assert len(found) == 1, f"expected one row for {indicator}, {area}, {wave}"
+    return found.iloc[0]
+
+
+def test_a_doubled_weight_counts_double():
+    # One respondent with an Unmet healthcare need weighing 2, two without weighing 1:
+    # the weighted Prevalence is 2 / (2 + 1 + 1) = 50 %, the unweighted share 33 %.
+    table = prevalence(dataset([
+        person(unmet=1, barriers=["cost_barrier"], weight=2.0),
+        person(unmet=0, weight=1.0),
+        person(unmet=0, weight=1.0),
+    ]))
+    estimate = row(table, "unmet_healthcare_need")
+    assert estimate["estimate"] == pytest.approx(50.0)
+    assert estimate["n"] == 3
+    assert estimate["unit"] == "% of the population"
+
+
+def clustered_sample(clustered):
+    """Ten psus of ten respondents; the Unmet healthcare need is shared within a psu.
+
+    With ``clustered`` false, each respondent is its own psu: the same data
+    treated as a simple random sample.
+    """
+    return [person(unmet=int(cluster < 3), barriers=["cost_barrier"], psu=cluster if clustered else None)
+            for cluster in range(10) for _ in range(10)]
+
+
+def test_a_clustered_sample_gives_a_wider_ci_than_a_simple_random_sample():
+    clustered = row(prevalence(dataset(clustered_sample(clustered=True))), "unmet_healthcare_need")
+    simple = row(prevalence(dataset(clustered_sample(clustered=False))), "unmet_healthcare_need")
+    assert clustered["estimate"] == pytest.approx(30.0)
+    assert simple["estimate"] == pytest.approx(30.0)
+    assert simple["ci_low"] < 30.0 < simple["ci_high"]
+    assert clustered["ci_high"] - clustered["ci_low"] > 2 * (simple["ci_high"] - simple["ci_low"])
+
+
+def test_composition_uses_only_people_with_an_unmet_healthcare_need_and_prevalence_everyone():
+    # Four respondents with an Unmet healthcare need, one citing cost; six without one;
+    # one whose Unmet healthcare need is missing (left out of both bases).
+    data = dataset([
+        person(unmet=1, barriers=["cost_barrier"]),
+        *[person(unmet=1, barriers=["waiting_barrier"]) for _ in range(3)],
+        *[person(unmet=0) for _ in range(6)],
+        person(unmet=None),
+    ])
+    in_population = row(prevalence(data), "cost_barrier")
+    among_unmet = row(composition(data), "cost_barrier")
+    assert in_population["estimate"] == pytest.approx(10.0)
+    assert in_population["n"] == 10
+    assert in_population["n_cases"] == 1
+    assert among_unmet["estimate"] == pytest.approx(25.0)
+    assert among_unmet["n"] == 4
+    assert among_unmet["n_cases"] == 1
+    assert among_unmet["measure"] == "Composition"
+    assert among_unmet["unit"] == "% of people with an Unmet healthcare need"
+
+
+def nineteen_countries():
+    """France: 2 respondents, both with an Unmet healthcare need (100 %).
+    Germany: 20 respondents, 10 with one (50 %). The 17 others: 4 respondents, 1 with one (25 %).
+    """
+    rows = [person("FR", unmet=1, barriers=["cost_barrier"]) for _ in range(2)]
+    rows += [person("DE", unmet=int(i < 10), barriers=["cost_barrier"]) for i in range(20)]
+    for cntry in sorted(set(ESS_19) - {"FR", "DE"}):
+        rows += [person(cntry, unmet=int(i == 0), barriers=["cost_barrier"]) for i in range(4)]
+    return dataset(rows)
+
+
+def test_the_comparison_group_is_the_equal_weight_mean_of_18_country_estimates_without_france():
+    benchmark = row(prevalence(nineteen_countries()), "unmet_healthcare_need", area="Comparison group")
+    # (17 × 25 % + 50 %) / 18; the population-weighted pool of the 18 would give 27 / 88 = 30.7 %,
+    # and France included would pull it up.
+    assert benchmark["estimate"] == pytest.approx((17 * 25 + 50) / 18)
+    assert benchmark["n"] == 17 * 4 + 20
+    assert benchmark["ci_low"] < benchmark["estimate"] < benchmark["ci_high"]
+
+
+def test_the_ess19_pools_all_19_countries_with_anweight():
+    data = nineteen_countries()
+    data.loc[data["cntry"] == "DE", "anweight"] = 3.0
+    pool = row(prevalence(data), "unmet_healthcare_need", area="ESS-19")
+    # France 2 of 2, Germany 10 of 20 weighing 3 each, the 17 others 1 of 4:
+    # (2 + 30 + 17) / (2 + 60 + 68).
+    assert pool["estimate"] == pytest.approx(100 * 49 / 130)
+    assert pool["n"] == 2 + 20 + 68
+    assert pool["weight"] == "anweight"
+
+
+def test_the_clustered_by_country_fallback_is_applied_and_flagged_when_design_variables_are_missing():
+    data = nineteen_countries()
+    germany = data["cntry"] == "DE"
+    data.loc[germany, ["psu", "stratum"]] = None
+    data.loc[germany, "design_info_missing"] = True
+    table = prevalence(data)
+
+    pool = row(table, "unmet_healthcare_need", area="ESS-19")
+    assert pool["variance_method"] == "standard errors clustered by country"
+    assert pool["design_fallback"]
+    assert pool["ci_low"] < pool["estimate"] < pool["ci_high"]
+    # Germany alone cannot be clustered by country: its respondents are treated as a
+    # simple random sample, and flagged.
+    assert row(table, "unmet_healthcare_need", area="DE")["design_fallback"]
+    assert row(table, "unmet_healthcare_need", area="Comparison group")["design_fallback"]
+    # Countries with their design variables keep Taylor linearisation.
+    austria = row(table, "unmet_healthcare_need", area="AT")
+    assert not austria["design_fallback"]
+    assert austria["variance_method"] == "Taylor linearisation (psu, stratum)"
+
+
+def test_without_missing_design_variables_no_estimate_is_flagged():
+    assert not prevalence(nineteen_countries())["design_fallback"].any()
+
+
+def prevalence_of(cost_2014, cost_2023, waiting_2014, waiting_2023, area="FR"):
+    """A Prevalence table holding only the Cost and Waiting barriers; each is (estimate, ci_low, ci_high)."""
+    cells = {("cost_barrier", 2014): cost_2014, ("cost_barrier", 2023): cost_2023,
+             ("waiting_barrier", 2014): waiting_2014, ("waiting_barrier", 2023): waiting_2023}
+    return pd.DataFrame([{"measure": "Prevalence", "indicator": indicator, "area": area, "wave": wave,
+                          "estimate": estimate, "ci_low": low, "ci_high": high, "n": 1000}
+                         for (indicator, wave), (estimate, low, high) in cells.items()])
+
+
+@pytest.mark.parametrize("cost_2023, waiting_2023, verdict", [
+    # Cost falls and Waiting rises, CIs apart: both movements.
+    ((5, 4, 6), (8, 7, 9), "confirmed"),
+    # Cost falls with CIs apart, Waiting rises but its CIs overlap: one movement.
+    ((5, 4, 6), (4.5, 3.5, 5.5), "nuanced"),
+    # Waiting rises with CIs apart, Cost does not move: one movement.
+    ((10, 9, 11), (8, 7, 9), "nuanced"),
+    # Both move the right way but every CI overlaps: no movement.
+    ((9, 8, 10), (4.5, 3.5, 5.5), "refuted"),
+    # Cost rises and Waiting falls, CIs apart: the opposite movements.
+    ((15, 14, 16), (1, 0.5, 1.5), "refuted"),
+])
+def test_h1_verdict_follows_the_pre_registered_criterion(cost_2023, waiting_2023, verdict):
+    table = prevalence_of(cost_2014=(10, 9, 11), cost_2023=cost_2023,
+                          waiting_2014=(3, 2, 4), waiting_2023=waiting_2023)
+    assert h1_verdict(table, "FR").verdict == verdict
+
+
+def test_h1_verdict_carries_the_figures_behind_it():
+    table = prevalence_of((10, 9, 11), (5, 4, 6), (3, 2, 4), (8, 7, 9), area="ESS-19")
+    result = h1_verdict(table, "ESS-19")
+    assert result.area == "ESS-19"
+    assert result.cost_fell and result.waiting_rose
+    assert "10.0 % [9.0, 11.0]" in str(result)
+    assert "8.0 % [7.0, 9.0]" in str(result)

@@ -1,0 +1,1 @@
+Source: ESS7 ed. 2.3, ESS11 ed. 4.2, weighted (pspwght within each country; Comparison group = unweighted mean of the 18 country estimates), N = 9,496 respondents with an Unmet healthcare need and known reasons.

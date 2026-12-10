@@ -68,16 +68,29 @@ survey widely used in research [@malnar2025].
 *Placeholder, about 3 to 4 pages: to be written in #17.* The statistical
 reasoning follows @selz2012.
 
-::: {#fig-placeholder}
+::: {#fig-composition}
 
-![](../outputs/figures/placeholder.png){width=80%}
+![](../outputs/figures/fig2_barrier_composition.png){width=85%}
 
-Source: placeholder figure, no data. Real figures read "Source: ESS7 ed. 2.3,
-ESS11 ed. 4.2, weighted (anweight), N = ...".
+{{< include ../outputs/figures/fig2_barrier_composition.source.md >}}
 
-Placeholder: the title of each figure states its finding
+Among people with an Unmet healthcare need, the Waiting barrier grew and the Cost barrier shrank between 2014 and 2023, in France and in the Comparison group
 
 :::
+
+*Comment on @fig-composition to be written in #17.*
+
+::: {#fig-prevalence}
+
+![](../outputs/figures/fig5_unmet_healthcare_need_prevalence.png){width=80%}
+
+{{< include ../outputs/figures/fig5_unmet_healthcare_need_prevalence.source.md >}}
+
+Unmet healthcare need rose in most ESS-19 countries between 2014 and 2023, but not in France
+
+:::
+
+*Comment on @fig-prevalence to be written in #17.*
 
 # Discussion and conclusion
 

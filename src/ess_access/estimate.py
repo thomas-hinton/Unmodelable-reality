@@ -1,0 +1,216 @@
+"""Estimation: from the analysis dataset to tidy tables of Prevalence and Composition.
+
+Every estimate is weighted and comes with its 95 % confidence interval and its
+unweighted n. The rules are those of spec #2 and issue #8; the vocabulary
+follows `GLOSSARY.md`.
+"""
+
+from __future__ import annotations
+
+import warnings
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+
+with warnings.catch_warnings():
+    # samplics warns on import that it is archived; it is still the pinned library.
+    warnings.simplefilter("ignore", FutureWarning)
+    from samplics import PopParam, TaylorEstimator
+
+from ess_access.prepare import BARRIER_ITEMS, ESS19_TOTAL, SINGLE_ITEMS
+
+# The Barriers and the single reason items (kept for the robustness checks).
+REASONS = (*BARRIER_ITEMS, *SINGLE_ITEMS)
+
+PREVALENCE_UNIT = "% of the population"
+COMPOSITION_UNIT = "% of people with an Unmet healthcare need"
+
+
+@dataclass(frozen=True)
+class Measure:
+    """What a table measures: its name, its unit, its indicators and its base."""
+
+    name: str
+    unit: str
+    indicators: tuple[str, ...]
+    among_unmet: bool  # base: people with an Unmet healthcare need only, or everyone
+
+
+PREVALENCE = Measure("Prevalence", PREVALENCE_UNIT, ("unmet_healthcare_need", *REASONS), among_unmet=False)
+COMPOSITION = Measure("Composition", COMPOSITION_UNIT, REASONS, among_unmet=True)
+
+# Weights (spec #2): pspwght within one country, anweight for pooled estimates.
+COUNTRY_WEIGHT, POOLED_WEIGHT = "pspwght", "anweight"
+
+TABLE_COLUMNS = ("measure", "unit", "indicator", "area", "wave", "estimate", "se", "ci_low", "ci_high",
+                 "n", "n_cases", "weight", "variance_method", "design_fallback")
+
+# Areas of the tables, besides the country codes.
+FRANCE = "FR"
+COMPARISON_GROUP = "Comparison group"
+ESS19 = ESS19_TOTAL  # the ESS-19 pool, labelled as in the count table
+
+TAYLOR = "Taylor linearisation (psu, stratum)"
+# Fallbacks where design information is missing for a country (spec #2): standard
+# errors clustered by country for pooled estimates; a country on its own cannot be
+# clustered by country, so its respondents are treated as a simple random sample.
+CLUSTERED_BY_COUNTRY = "standard errors clustered by country"
+SIMPLE_RANDOM_SAMPLE = "simple random sample (no design information)"
+MEAN_OF_COUNTRIES = "mean of the country estimates, independent samples"
+Z_95 = 1.959963984540054
+
+
+def _share(y: pd.Series, in_base: pd.Series, weight: pd.Series, psu: pd.Series,
+           stratum: pd.Series) -> tuple[float, float, float, float]:
+    """Weighted share of 1s in ``y`` among the base, its standard error and 95 % CI, in %.
+
+    The base is estimated as a domain of the whole sample, so that every psu
+    stays in the variance calculation.
+
+    samplics divides by each domain's estimate (for the coefficient of
+    variation), so a share of exactly 0 fails. Rows outside the base therefore
+    get y = 1, which does not change the estimate in the base, and a share of 0
+    in the base is estimated through its complement, which has the same variance.
+    """
+    in_base = in_base.to_numpy(bool)
+    y = y.to_numpy(float)
+    complement = np.nansum(y[in_base]) == 0
+    if complement:
+        y = 1 - y
+    estimator = TaylorEstimator(PopParam.mean, alpha=0.05)
+    estimator.estimate(y=np.where(in_base, y, 1.0), samp_weight=weight.to_numpy(float),
+                       psu=psu.to_numpy(), stratum=stratum.to_numpy(), domain=in_base)
+    share, se, low, high = (float(estimator.point_est[True]), float(estimator.stderror[True]),
+                            float(estimator.lower_ci[True]), float(estimator.upper_ci[True]))
+    if complement:
+        share, low, high = 1 - share, 1 - high, 1 - low
+    return 100 * share, 100 * se, 100 * low, 100 * high
+
+
+def _estimate(frame: pd.DataFrame, indicator: str, weight: str, among_unmet: bool) -> dict:
+    """Estimate of ``indicator`` among everyone, or only among people with an Unmet healthcare need."""
+    in_base = frame[indicator].notna()
+    if among_unmet:
+        in_base &= frame["unmet_healthcare_need"] == 1
+    if not frame["design_info_missing"].any():
+        # psu and stratum codes are made unique to their country, for pooled estimates.
+        method = TAYLOR
+        psu = frame["cntry"] + ":" + frame["psu"].astype(str)
+        stratum = frame["cntry"] + ":" + frame["stratum"].astype(str)
+    elif frame["cntry"].nunique() > 1:
+        method = CLUSTERED_BY_COUNTRY
+        psu, stratum = frame["cntry"], pd.Series("all", index=frame.index)
+    else:
+        method = SIMPLE_RANDOM_SAMPLE
+        psu, stratum = pd.Series(np.arange(len(frame)), index=frame.index), pd.Series("all", index=frame.index)
+    estimate, se, low, high = _share(frame[indicator], in_base, frame[weight], psu, stratum)
+    return {"estimate": estimate, "se": se, "ci_low": low, "ci_high": high, "n": int(in_base.sum()),
+            "n_cases": int((in_base & (frame[indicator] == 1)).sum()), "weight": weight,
+            "variance_method": method, "design_fallback": method != TAYLOR}
+
+
+def _comparison_group(countries: pd.DataFrame) -> dict:
+    """The Comparison group: the unweighted mean of the country estimates other than France.
+
+    Each country counts equally. The countries are independent samples, so the
+    variance of the mean is the sum of their variances over the number of countries squared.
+    """
+    others = countries[countries["area"] != FRANCE]
+    estimate = others["estimate"].mean()
+    se = float(np.sqrt((others["se"] ** 2).sum())) / len(others)
+    return {"estimate": estimate, "se": se, "ci_low": estimate - Z_95 * se,
+            "ci_high": estimate + Z_95 * se, "n": int(others["n"].sum()),
+            "n_cases": int(others["n_cases"].sum()), "weight": COUNTRY_WEIGHT,
+            "variance_method": MEAN_OF_COUNTRIES, "design_fallback": bool(others["design_fallback"].any())}
+
+
+def _table(dataset: pd.DataFrame, measure: Measure) -> pd.DataFrame:
+    rows = []
+    for wave, in_wave in dataset.groupby("wave"):
+        for indicator in measure.indicators:
+            label = {"measure": measure.name, "unit": measure.unit, "indicator": indicator, "wave": wave}
+            countries = pd.DataFrame(
+                [{**label, "area": cntry, **_estimate(frame, indicator, COUNTRY_WEIGHT, measure.among_unmet)}
+                 for cntry, frame in in_wave.groupby("cntry")])
+            rows += countries.to_dict("records")
+            if (countries["area"] != FRANCE).any():
+                rows.append({**label, "area": COMPARISON_GROUP, **_comparison_group(countries)})
+            rows.append({**label, "area": ESS19,
+                         **_estimate(in_wave, indicator, POOLED_WEIGHT, measure.among_unmet)})
+    return pd.DataFrame(rows, columns=list(TABLE_COLUMNS))
+
+
+def prevalence(dataset: pd.DataFrame) -> pd.DataFrame:
+    """Weighted Prevalence (primary measure) of the Unmet healthcare need, each Barrier and single item.
+
+    The base is everyone whose indicator is known. One row per indicator, area
+    (each country, the Comparison group, the ESS-19) and wave.
+    """
+    return _table(dataset, PREVALENCE)
+
+
+def composition(dataset: pd.DataFrame) -> pd.DataFrame:
+    """Weighted Composition (secondary measure) of the Barriers and single reason items.
+
+    The base is the respondents with an Unmet healthcare need whose reasons are
+    known. A respondent can cite several Barriers, so the shares do not sum to
+    100 %. One row per Barrier or item, area and wave.
+    """
+    return _table(dataset, COMPOSITION)
+
+
+# The two waves compared, and the pre-registered H1 criterion (spec #2, user story 37).
+BEFORE, AFTER = 2014, 2023
+
+
+@dataclass(frozen=True)
+class H1Verdict:
+    """The H1 verdict for one area, with the Prevalence figures behind it.
+
+    H1 is "confirmed" if the Cost barrier Prevalence falls and the Waiting
+    barrier Prevalence rises between 2014 and 2023, each with non-overlapping
+    95 % CIs; "nuanced" if only one of the two movements is observed;
+    "refuted" otherwise.
+    """
+
+    area: str
+    verdict: str
+    cost_fell: bool
+    waiting_rose: bool
+    figures: pd.DataFrame
+
+    def __str__(self) -> str:
+        lines = [f"H1, {self.area}: {self.verdict}",
+                 f"  Cost barrier falls (CIs apart): {'yes' if self.cost_fell else 'no'}",
+                 f"  Waiting barrier rises (CIs apart): {'yes' if self.waiting_rose else 'no'}"]
+        for figure in self.figures.itertuples():
+            lines.append(f"  {figure.indicator} {figure.wave}: {figure.estimate:.1f} % "
+                         f"[{figure.ci_low:.1f}, {figure.ci_high:.1f}] ({PREVALENCE_UNIT}, n = {figure.n:,})")
+        return "\n".join(lines)
+
+    def to_frame(self) -> pd.DataFrame:
+        """The verdict and its figures, one row per Barrier and wave, for export."""
+        frame = self.figures.assign(area=self.area, verdict=self.verdict, cost_fell=self.cost_fell,
+                                    waiting_rose=self.waiting_rose)
+        return frame[["area", "verdict", "cost_fell", "waiting_rose", "indicator", "wave",
+                      "estimate", "ci_low", "ci_high", "n"]]
+
+
+def h1_verdict(prevalence_table: pd.DataFrame, area: str) -> H1Verdict:
+    """Apply the pre-registered H1 criterion to the Prevalence of ``area`` (e.g. "FR", "ESS-19")."""
+    figures = prevalence_table[
+        (prevalence_table["area"] == area)
+        & prevalence_table["indicator"].isin(["cost_barrier", "waiting_barrier"])
+        & prevalence_table["wave"].isin([BEFORE, AFTER])
+    ].sort_values(["indicator", "wave"]).reset_index(drop=True)
+    cell = figures.set_index(["indicator", "wave"])
+    if len(cell) != 4:
+        raise ValueError(f"the Prevalence table lacks the Cost or Waiting barrier of {area} in 2014 or 2023")
+
+    cost_fell = cell.loc[("cost_barrier", AFTER), "ci_high"] < cell.loc[("cost_barrier", BEFORE), "ci_low"]
+    waiting_rose = cell.loc[("waiting_barrier", AFTER), "ci_low"] > cell.loc[("waiting_barrier", BEFORE), "ci_high"]
+    verdict = ("confirmed" if cost_fell and waiting_rose
+               else "nuanced" if cost_fell or waiting_rose
+               else "refuted")
+    return H1Verdict(area, verdict, bool(cost_fell), bool(waiting_rose), figures)
