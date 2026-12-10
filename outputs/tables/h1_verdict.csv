@@ -1,0 +1,9 @@
+area,verdict,cost_fell,waiting_rose,indicator,wave,estimate,ci_low,ci_high,n,n_cases
+FR,confirmed,True,True,cost_barrier,2014,4.463,3.35,5.576,1905,80
+FR,confirmed,True,True,cost_barrier,2023,1.163,0.621,1.704,1768,19
+FR,confirmed,True,True,waiting_barrier,2014,9.042,7.288,10.797,1905,162
+FR,confirmed,True,True,waiting_barrier,2023,14.523,12.56,16.485,1768,266
+ESS-19,confirmed,True,True,cost_barrier,2014,1.783,1.545,2.021,36209,553
+ESS-19,confirmed,True,True,cost_barrier,2023,1.325,1.106,1.544,30411,370
+ESS-19,confirmed,True,True,waiting_barrier,2014,9.154,8.615,9.693,36209,2926
+ESS-19,confirmed,True,True,waiting_barrier,2023,15.055,14.273,15.838,30411,3785

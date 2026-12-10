@@ -117,14 +117,14 @@ This writes `report/report.pdf` (gitignored). `_quarto.yml` makes the repository
 
   ![](../outputs/figures/name.png){width=80%}
 
-  Source: ESS7 ed. 2.3, ESS11 ed. 4.2, weighted (anweight), N = ….
+  {{< include ../outputs/figures/name.source.md >}}
 
   The title states the finding
 
   :::
   ```
 
-  `figures/placeholder.png` is written by `uv run python report/make_placeholder_figure.py`.
+  The source line is written by the notebook next to the figure (`name.source.md`), so that its N comes from the data; the title is written in the report.
 
 ## Notebooks
 
@@ -135,7 +135,21 @@ uv run jupyter lab                                                   # then "Res
 uv run jupyter nbconvert --to notebook --execute --inplace notebooks/01_preparation.ipynb
 ```
 
+Run notebook 01 before notebook 02, which reads the analysis dataset it writes.
+
 - `notebooks/01_preparation.ipynb`: builds the analysis dataset with `ess_access.prepare` and writes it to `data/processed/analysis_dataset.parquet`; checks the respondents per country and wave against DDR7 and CDR11; exports the unweighted counts by country, wave and Barrier to `outputs/tables/unweighted_counts_unmet_healthcare_need_barriers.csv`.
+- `notebooks/02_descriptive_analysis.ipynb`: runs `ess_access.estimate` (about a minute): weighted Prevalence and Composition by country and wave, for France, the Comparison group and the ESS-19, each with its 95 % CI and unweighted n; prints the H1 verdicts for France and the ESS-19 with the figures behind them; exports Figure 2 (Barrier Composition) and Figure 5 (Unmet healthcare need Prevalence by country) to `outputs/figures/`, and `prevalence.csv`, `composition.csv` and `h1_verdict.csv` to `outputs/tables/`.
+
+### Estimation rules
+
+From spec #2 and issue #8, applied by `ess_access.estimate`:
+
+- **Prevalence** (primary measure, "% of the population"): base = everyone whose indicator is known. **Composition** (secondary measure, "% of people with an Unmet healthcare need"): base = respondents with an Unmet healthcare need whose reasons are known; the shares do not sum to 100 %.
+- **Weights**: `pspwght` within one country, `anweight` for the ESS-19 pool.
+- **95 % CIs**: Taylor linearisation with `psu`, `stratum` and the weight (`samplics`), the base estimated as a domain of the whole sample. Fallback where a country lacks design information (none does in ESS7 or ESS11): standard errors clustered by country for pooled estimates; a single country, which cannot be clustered by country, is treated as a simple random sample. Each fallback is flagged in the `design_fallback` column.
+- **Comparison group**: the unweighted mean of the 18 country estimates other than France; its variance is the sum of the country variances over 18², the countries being independent samples.
+- **ESS-19**: the 19 countries pooled with `anweight`.
+- **H1** (pre-registered): confirmed if the Cost barrier Prevalence falls and the Waiting barrier Prevalence rises between 2014 and 2023, each with non-overlapping 95 % CIs; nuanced if only one of the two movements is observed; refuted otherwise. Computed for France and for the ESS-19.
 
 ### The analysis dataset
 
@@ -151,7 +165,7 @@ One row per respondent per wave, ESS-19 only (36,535 in 2014, 30,638 in 2023). R
 
 ## Repository layout
 
-- `src/ess_access/`: Python code (`verify_raw_data.py`: the raw-data check; `prepare.py`: the analysis dataset and the count table).
+- `src/ess_access/`: Python code (`verify_raw_data.py`: the raw-data check; `prepare.py`: the analysis dataset and the count table; `estimate.py`: Prevalence, Composition and the H1 verdict; `figures.py`: the report figures).
 - `notebooks/`: the analysis notebooks (see [Notebooks](#notebooks)).
 - `tests/`: tests, run on tiny synthetic `.sav` files written by the tests themselves.
 - `report/`: the Quarto report (see [Report](#report)).
