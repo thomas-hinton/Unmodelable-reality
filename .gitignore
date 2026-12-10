@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# ESS data: never commit raw or processed data (licence terms, size).
+# Only the README placeholders are tracked.
+data/raw/**
+!data/raw/README.md
+data/processed/**
+!data/processed/README.md
