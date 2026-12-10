@@ -139,3 +139,4 @@ Not written yet. Their commands will be added here when they exist.
 - `data/`: raw and processed data, never committed.
 - `doc/`: course documents (instructions, lectures, practicals, readings).
 - `GLOSSARY.md`: the study's vocabulary.
+- `docs/ess-data-facts.md`: facts checked in the ESS documentation and data files (missing codes, question wording and routing, collection mode, fieldwork, weights, design variables, editions). Preparation follows it.
