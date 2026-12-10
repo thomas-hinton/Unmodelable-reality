@@ -240,6 +240,9 @@ EDUCATION_LEVELS = {1: "low", 2: "low", 3: "medium", 4: "medium", 5: "medium", 6
 
 # domicil -> urban / rural (point 8): rural = country village + farm or home in countryside.
 AREAS = {1: "urban", 2: "urban", 3: "urban", 4: "rural", 5: "rural"}
+# The five domicil categories, for the descriptive tables of H3 (issue #11).
+DOMICILE = {1: "big city", 2: "suburbs or outskirts of a big city", 3: "town or small city",
+            4: "country village", 5: "farm or home in the countryside"}
 
 # agea -> age groups, with an open top group because ESS11 ages are top-coded at 90
 # (point 1). The two Dutch ESS7 respondents aged 14 fall in "under 30".

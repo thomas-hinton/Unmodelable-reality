@@ -8,7 +8,7 @@ categories, the fixed effects, the wave × income interaction and the clusters.
 import pandas as pd
 import pytest
 
-from ess_access.models import ModelSpec, design_matrix, fit, key_odds_ratios, model_frame
+from ess_access.models import H3_PREDICTORS, ModelSpec, design_matrix, fit, key_odds_ratios, model_frame
 from ess_access.prepare import AGE_GROUPS, INCOME_QUINTILES
 
 CATEGORIES = {
@@ -178,3 +178,17 @@ def test_key_odds_ratios_keep_the_income_and_education_terms():
             for income in ("Q1", "Q5") for education in ("low", "high") for i in range(5)]
     key = key_odds_ratios(fit(dataset(rows), ModelSpec("waiting_barrier", "FR")).odds_ratios())
     assert list(key["term"]) == ["income_quintile: Q5", "education: high"]
+
+
+def test_the_h3_model_controls_for_healthcare_need_income_age_and_country_only():
+    rows = mixed_sample() + [person(area="rural", education=None, gender=None) for _ in range(3)]
+    spec = ModelSpec("geographic_barrier", "ESS-19", predictors=H3_PREDICTORS)
+    data = dataset([{**row, "geographic_barrier": row["waiting_barrier"]} for row in rows])
+    frame = model_frame(data, spec)
+    # Education and gender are not controls of H3: missing values there do not drop anyone.
+    assert len(frame) == 2 * 4 * 2 * 3 + 3  # the 2023 respondents of mixed_sample, and the three added
+    columns = design_matrix(frame, spec).columns
+    assert "area: rural" in columns and "area: urban" not in columns
+    assert {"income_quintile: Q5", "self-rated health: good", "country: FR"} <= set(columns)
+    assert not any(c.startswith(("education", "gender")) for c in columns)
+    assert spec.name != ModelSpec("geographic_barrier", "ESS-19").name

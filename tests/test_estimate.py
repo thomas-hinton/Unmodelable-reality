@@ -8,7 +8,8 @@ answers worked out by hand.
 import pandas as pd
 import pytest
 
-from ess_access.estimate import composition, h1_verdict, h2_verdict, prevalence, prevalence_by_group
+from ess_access.estimate import (composition, h1_verdict, h2_verdict, h3_verdict, prevalence,
+                                 prevalence_by_group)
 from ess_access.verify_raw_data import ESS_19
 
 BARRIERS = ["cost_barrier", "waiting_barrier", "geographic_barrier", "supply_barrier"]
@@ -227,6 +228,61 @@ def test_h2_verdict_carries_the_odds_ratio_behind_it():
     assert result.odds_ratio == pytest.approx(0.7)
     assert (result.ci_low, result.ci_high) == pytest.approx((0.6, 0.82))
     assert "0.70 [0.60, 0.82]" in str(result)
+
+
+GEOGRAPHIC_MODEL = "geographic_barrier, ESS-19, 2023, H3 controls"
+WAITING_MODEL = "waiting_barrier, ESS-19, 2023, H3 controls"
+
+
+def rural_odds_ratios(geographic, waiting):
+    """An odds-ratio table holding the rural vs urban term of the two H3 models, set to the given figures."""
+    rows = []
+    for model, outcome, (estimate, low, high) in ((GEOGRAPHIC_MODEL, "geographic_barrier", geographic),
+                                                   (WAITING_MODEL, "waiting_barrier", waiting)):
+        rows += [{"model": model, "area": "ESS-19", "outcome": outcome, "term": term,
+                  "odds_ratio": value[0], "ci_low": value[1], "ci_high": value[2], "n": 30000}
+                 for term, value in (("income_quintile: Q5", (0.9, 0.7, 1.1)),
+                                     ("area: rural", (estimate, low, high)))]
+    return pd.DataFrame(rows)
+
+
+@pytest.mark.parametrize("geographic, waiting, verdict", [
+    # The Geographic barrier is more frequent among rural respondents, CI above 1.
+    ((1.60, 1.30, 1.97), (1.05, 0.90, 1.22), "confirmed"),
+    # The Waiting barrier is more frequent among rural respondents, CI above 1.
+    ((1.20, 0.95, 1.52), (1.25, 1.08, 1.45), "confirmed"),
+    # Neither CI excludes 1.
+    ((1.20, 0.95, 1.52), (1.05, 0.90, 1.22), "refuted"),
+    # Significantly lower among rural respondents: refuted too, the direction is reported.
+    ((0.70, 0.55, 0.89), (0.80, 0.69, 0.93), "refuted"),
+])
+def test_h3_verdict_follows_the_pre_registered_criterion(geographic, waiting, verdict):
+    result = h3_verdict(rural_odds_ratios(geographic, waiting), GEOGRAPHIC_MODEL, WAITING_MODEL)
+    assert result.verdict == verdict
+
+
+def test_h3_verdict_carries_the_odds_ratios_and_the_direction_behind_it():
+    result = h3_verdict(rural_odds_ratios((0.70, 0.55, 0.89), (1.10, 0.95, 1.27)),
+                        GEOGRAPHIC_MODEL, WAITING_MODEL)
+    figures = result.figures.set_index("outcome")
+    assert figures.loc["geographic_barrier", "odds_ratio"] == pytest.approx(0.70)
+    assert figures.loc["geographic_barrier", "direction"] == "lower among rural respondents, significant"
+    assert figures.loc["waiting_barrier", "direction"] == "higher among rural respondents, not significant"
+    assert "0.70 [0.55, 0.89]" in str(result) and "1.10 [0.95, 1.27]" in str(result)
+    assert set(result.to_frame()["verdict"]) == {"refuted"}
+
+
+def test_a_rural_term_without_an_odds_ratio_is_reported_as_not_estimable():
+    nan = float("nan")
+    result = h3_verdict(rural_odds_ratios((nan, nan, nan), (1.05, 0.90, 1.22)), GEOGRAPHIC_MODEL, WAITING_MODEL)
+    assert result.verdict == "refuted"
+    assert result.figures.set_index("outcome").loc["geographic_barrier", "direction"] == "not estimable"
+
+
+def test_h3_verdict_refuses_a_table_without_the_rural_term():
+    table = rural_odds_ratios((1.6, 1.3, 1.97), (1.0, 0.9, 1.1))
+    with pytest.raises(ValueError, match="area: rural"):
+        h3_verdict(table[table["term"] != "area: rural"], GEOGRAPHIC_MODEL, WAITING_MODEL)
 
 
 def test_prevalence_by_group_is_weighted_within_each_income_quintile_of_france_2023():
