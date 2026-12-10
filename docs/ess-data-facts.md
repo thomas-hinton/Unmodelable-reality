@@ -39,7 +39,7 @@ Codes and labels are **identical in ESS7 and ESS11** for every variable (SAV7, S
 | `medtrun` | 1 Yes, 2 No | 7 Refusal, 8 Don't know, 9 No answer | 260 / 162 | CB7 p. 252; CB11 p. 180 |
 | `medtrnp`, `medtrnt`, `medtroc`, `medtrnl`, `medtrwl`, `medtrnaa`, `medtroth` | 0 Not marked, 1 Marked | none in the item; use `medtrun` and `medtrref`/`medtrdk`/`medtrna` (rule below) | — | CB7 pp. 252–256; CB11 pp. 180–182 |
 | `medtrnap`, `medtrref`, `medtrdk`, `medtrna` | 0 Not marked, 1 Marked | flags, not answers | — | CB7 pp. 256–258; CB11 pp. 182–183 |
-| `medtrnu` | 1 Were able to get care needed, 2 Did not need care | 6 Not applicable, 7 Refusal, 8 Don't know, 9 No answer | 6 for those routed past E16 / D16 (`medtrun` = 1, and ESS11 refusals); 6 ESS11 records with `medtrun` = 1 carry 1 instead | CB7 p. 258; CB11 p. 183 |
+| `medtrnu` | 1 Were able to get care needed, 2 Did not need care | 6 Not applicable, 7 Refusal, 8 Don't know, 9 No answer | 6 for those not asked E16 / D16: `medtrun` = 1 in both waves, plus `medtrun` = 7 or 9 in ESS11 (6 ESS11 records with `medtrun` = 1 carry 1 instead); ESS7 refusals were asked and carry 7, 1, 2 or 8 | CB7 p. 258; CB11 p. 183 |
 | `health` | 1 Very good … 5 Very bad | 7, 8, 9 | 43 / 38 | CB7 p. 92; CB11 p. 72 |
 | `hlthhmp` | 1 Yes a lot, 2 Yes to some extent, 3 No | 7, 8, 9 | 78 / 81 | CB7 p. 93; CB11 p. 73 |
 | `dshltgp`, `dshltms` | 0 Not marked, 1 Marked | none in the item; missing when `dshltref`, `dshltdk` or `dshltna` = 1 | ref/dk/na marked: 89 / 80 | CB7 pp. 249–251; CB11 pp. 178–179 |
@@ -66,6 +66,18 @@ Derived from the routing (point 2) and checked in SAV7 and SAV11:
 | 7, 8, 9 | missing | missing (**the file says 0**: do not use it) |
 
 The trap: respondents with `medtrun` = 7/8/9 have 0 ("Not marked") on every reason item in the file, because they were never asked. Taking the items at face value would turn 260 / 162 unknowns into "no Barrier".
+
+Card codes → Barriers (spec #2, user stories 8 and 22):
+
+| Card code | Item | Barrier |
+|---|---|---|
+| 01 Could not pay for it | `medtrnp` | Cost barrier |
+| 05 The waiting list was too long | `medtrwl` | Waiting barrier (`medtrwl` OR `medtrnaa`) |
+| 06 There were no appointments available | `medtrnaa` | Waiting barrier |
+| 04 Not available where you live or nearby | `medtrnl` | Geographic barrier |
+| 05, 06, 04 | `medtrwl`, `medtrnaa`, `medtrnl` | Supply barrier (Waiting OR Geographic) |
+| 02 Could not take the time off work, 03 Had other commitments | `medtrnt`, `medtroc` | patient-side items, no glossary Barrier |
+| 07 Other | `medtroth` | other |
 
 ### Notes on single variables
 
@@ -115,7 +127,7 @@ Each reason is its own 0/1 variable (0 Not marked, 1 Marked), plus `medtrnap`, `
 Both exist in both waves (SAV7, SAV11; CB7 pp. 256, 258; CB11 pp. 182, 183).
 
 - `medtroth` is the "Other" reason (card code 07), a Barrier item like the others.
-- `medtrnu` is **not** a reason and **not** "don't know": it is question E16 / D16, asked to those who answered `medtrun` = 2 (or 8), and says whether they were able to get the care they needed (1) or did not need any (2). It is coded 6 "Not applicable" for respondents with `medtrun` = 1 (6 inconsistent ESS11 records carry 1; ignore `medtrnu` when `medtrun` = 1). The "don't know" reason is `medtrdk`. Spec #2 (user story 8) groups `medtroth` and `medtrnu` as "other / don't know"; raised on #2.
+- `medtrnu` is **not** a reason and **not** "don't know": it is question E16 / D16, asked to those who answered `medtrun` = 2 or 8 (in ESS7, refusals were asked too), and says whether they were able to get the care they needed (1) or did not need any (2). It is coded 6 "Not applicable" for respondents with `medtrun` = 1 (6 inconsistent ESS11 records carry 1). Use `medtrnu` only when `medtrun` = 2. The "don't know" reason is `medtrdk`. Spec #2 (user story 8) groups `medtroth` and `medtrnu` as "other / don't know"; raised on #2.
 - `medtrnu` is useful as is: it separates people who had no Healthcare need from people whose need was met, among those without an Unmet healthcare need.
 
 ## 3. Data-collection mode by country and wave
@@ -281,3 +293,7 @@ Raised as a comment on #2, with a proposed adjustment for each:
 3. Estonia ESS7 has no `hinctnta` (omitted by the ESS), which affects the income quintiles and the wave × income model.
 4. The mode-change list includes France; proposed robustness check at respondent level (drop video interviews) plus country-level exclusion of NO, FI, SE.
 5. Reason items are coded 0, not missing, for respondents never asked; the Barrier rule above must be applied (consistent with the spec, recorded so that preparation cannot miss it).
+6. Refinement of user story 20: respondents with an Unmet healthcare need but no substantive reason marked (66 / 65) get every Barrier missing, not 0.
+7. Population "aged 15+": two Dutch ESS7 respondents are aged 14. Proposed: keep them (they are in the ESS sample and weights).
+8. `region` is not harmonised across waves (NUTS level chosen per country, changed e.g. in Sweden; one code for Israel): usable within a wave or as country-specific regions, not as one pooled 2014+2023 variable.
+9. New construction choice: `eisced` 55 "Other" (and 0) set to missing in the three education levels.
