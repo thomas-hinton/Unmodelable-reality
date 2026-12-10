@@ -11,7 +11,9 @@ import pandas as pd
 import pyreadstat
 import pytest
 
-from ess_access.prepare import build_analysis_dataset, count_table, write_analysis_dataset
+from ess_access.prepare import (
+    build_analysis_dataset, count_table, income_non_response_table, write_analysis_dataset,
+)
 
 REASON_ITEMS = ["medtrnp", "medtrnt", "medtroc", "medtrnl", "medtrwl", "medtrnaa", "medtroth"]
 REASON_FLAGS = ["medtrnap", "medtrref", "medtrdk", "medtrna"]
@@ -349,3 +351,124 @@ def test_income_not_available_is_distinct_from_income_not_declared(tmp_path):
     flags = {(r.cntry, r.idno): r.income_not_available for r in dataset[dataset["wave"] == 2014].itertuples()}
     assert flags == {("EE", 1): True, ("EE", 2): True, ("FR", 1): False, ("FR", 2): False}
     assert all(is_missing(only(dataset, 2014, c, 1)["hinctnta"]) for c in ("EE", "FR"))
+
+
+@pytest.mark.parametrize(
+    ("decile", "quintile"),
+    [(1, "Q1"), (2, "Q1"), (3, "Q2"), (4, "Q2"), (5, "Q3"), (6, "Q3"), (7, "Q4"), (8, "Q4"),
+     (9, "Q5"), (10, "Q5")],
+)
+def test_income_deciles_map_to_quintiles(tmp_path, decile, quintile):
+    dataset = build(tmp_path, ess11=[respondent(hinctnta=decile)])
+
+    assert only(dataset, 2023)["income_quintile"] == quintile
+
+
+@pytest.mark.parametrize("code", [77, 88, 99])
+@pytest.mark.parametrize("declare_missing", [True, False], ids=["declared", "undeclared"])
+def test_missing_income_is_not_declared_and_the_respondent_is_kept(tmp_path, code, declare_missing):
+    dataset = build(tmp_path, ess11=[respondent(idno=1, hinctnta=code, medtrun=1, medtrnp=1, medtrnap=0),
+                                     respondent(idno=2)],
+                    declare_missing=declare_missing)
+
+    row = only(dataset, 2023, idno=1)
+    assert row["income_quintile"] == "not declared"
+    assert row["unmet_healthcare_need"] == 1 and row["cost_barrier"] == 1
+
+
+def test_income_omitted_for_a_whole_country_is_not_available_rather_than_not_declared(tmp_path):
+    dataset = build(tmp_path, ess7=[
+        respondent("EE", 1, hinctnta=float("nan")), respondent("FR", 1, hinctnta=88), respondent("FR", 2),
+    ])
+
+    assert only(dataset, 2014, "EE")["income_quintile"] == "not available"
+    assert only(dataset, 2014, "FR")["income_quintile"] == "not declared"
+
+
+@pytest.mark.parametrize(
+    ("eisced", "education"),
+    [(1, "low"), (2, "low"), (3, "medium"), (4, "medium"), (5, "medium"), (6, "high"), (7, "high")],
+)
+def test_eisced_maps_to_three_education_levels(tmp_path, eisced, education):
+    dataset = build(tmp_path, ess7=[respondent(eisced=eisced)])
+
+    assert only(dataset, 2014)["education"] == education
+
+
+@pytest.mark.parametrize("code", [0, 55, 77, 88, 99])
+def test_eisced_other_unharmonised_and_missing_codes_have_no_education_level(tmp_path, code):
+    dataset = build(tmp_path, ess7=[respondent(eisced=code)])
+
+    assert is_missing(only(dataset, 2014)["education"])
+
+
+@pytest.mark.parametrize(
+    ("domicil", "area"),
+    [(1, "urban"), (2, "urban"), (3, "urban"), (4, "rural"), (5, "rural"), (8, None)],
+)
+def test_domicil_maps_to_urban_or_rural_and_keeps_its_five_categories(tmp_path, domicil, area):
+    dataset = build(tmp_path, ess11=[respondent(idno=1, domicil=domicil), respondent(idno=2)])
+
+    row = only(dataset, 2023, idno=1)
+    if area is None:
+        assert is_missing(row["area"]) and is_missing(row["domicil"])
+    else:
+        assert row["area"] == area
+        assert row["domicil"] == domicil
+
+
+@pytest.mark.parametrize(
+    ("agea", "age_group"),
+    [(14, "under 30"), (29, "under 30"), (30, "30-44"), (44, "30-44"), (45, "45-59"), (59, "45-59"),
+     (60, "60-74"), (74, "60-74"), (75, "75+"), (90, "75+"), (114, "75+"), (999, None)],
+)
+def test_age_groups_have_an_open_top_group(tmp_path, agea, age_group):
+    dataset = build(tmp_path, ess7=[respondent(agea=agea)])
+
+    value = only(dataset, 2014)["age_group"]
+    assert is_missing(value) if age_group is None else value == age_group
+
+
+def test_gender_main_activity_and_birth_country_are_labelled(tmp_path):
+    dataset = build(tmp_path, ess11=[
+        respondent(idno=1, gndr=1, mnactic=1, brncntr=1),
+        respondent(idno=2, gndr=2, mnactic=6, brncntr=2),
+        respondent(idno=3, gndr=2, mnactic=5, brncntr=8),
+        respondent(idno=4, gndr=9, mnactic=77, brncntr=1),
+    ])
+
+    labels = [tuple(only(dataset, 2023, idno=i)[["gender", "main_activity", "born_in_country"]])
+              for i in range(1, 3)]
+    assert labels == [("male", "paid work", "yes"), ("female", "retired", "no")]
+    third = only(dataset, 2023, idno=3)
+    assert third["main_activity"] == "permanently sick or disabled"
+    assert is_missing(third["born_in_country"])
+    fourth = only(dataset, 2023, idno=4)
+    assert is_missing(fourth["gender"]) and is_missing(fourth["main_activity"])
+
+
+def test_income_non_response_table_by_country_and_wave_leaves_out_income_not_available(tmp_path):
+    dataset = build(
+        tmp_path,
+        ess7=[respondent("FR", 1, hinctnta=77), respondent("FR", 2), respondent("FR", 3),
+              respondent("FR", 4, hinctnta=88),
+              respondent("EE", 1, hinctnta=float("nan")), respondent("EE", 2, hinctnta=float("nan")),
+              respondent("DE", 1)],
+        ess11=[respondent("FR", 1, hinctnta=99), respondent("FR", 2), respondent("EE", 1, hinctnta=3)],
+    )
+
+    table = income_non_response_table(dataset)
+
+    # countries: how many countries a row covers, so a total without Estonia says so.
+    rows = {(r.cntry, r.wave): (r.countries, r.respondents, r.income_not_declared, r.income_not_declared_pct)
+            for r in table.itertuples()}
+    assert rows == {
+        ("DE", 2014): (1, 1, 0, 0.0),
+        ("FR", 2014): (1, 4, 2, 50.0),
+        ("ESS-19", 2014): (2, 5, 2, 40.0),
+        ("EE", 2023): (1, 1, 0, 0.0),
+        ("FR", 2023): (1, 2, 1, 50.0),
+        ("ESS-19", 2023): (2, 3, 1, 33.3),
+    }
+    assert list(zip(table["wave"], table["cntry"])) == [
+        (2014, "DE"), (2014, "FR"), (2014, "ESS-19"), (2023, "EE"), (2023, "FR"), (2023, "ESS-19")]

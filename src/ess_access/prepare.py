@@ -1,8 +1,10 @@
 """Preparation: from the raw ESS7 and ESS11 files to the harmonised analysis dataset.
 
 The analysis dataset has one row per respondent per wave, for the ESS-19 only.
-It carries the Unmet healthcare need, the Barriers, the weights, the design
-variables and the data-collection mode. The rules follow `docs/ess-data-facts.md`;
+It carries the Unmet healthcare need, the Barriers, the Healthcare need controls,
+the social-position variables (income quintile, education, urban/rural, age group
+and the other controls), the weights, the design variables and the
+data-collection mode. The rules follow `docs/ess-data-facts.md`;
 the vocabulary follows `GLOSSARY.md`.
 """
 
@@ -73,9 +75,13 @@ WEIGHTS = ("anweight", "pspwght", "pweight", "dweight")
 DESIGN = (*DESIGN_VARIABLES, "design_info_missing")
 MODE = ("collection_mode", "mode_changed", "video_interview")
 
+# Social position derived from the covariates (docs/ess-data-facts.md, points 7 to 9).
+SOCIAL_POSITION = ("income_quintile", "education", "area", "age_group", "gender",
+                   "main_activity", "born_in_country")
+
 # The columns of the analysis dataset, in order.
 ANALYSIS_COLUMNS = ("cntry", "idno", "essround", "wave", *INDICATORS, *COVARIATES,
-                    "income_not_available", *WEIGHTS, *DESIGN, *MODE)
+                    "income_not_available", *SOCIAL_POSITION, *WEIGHTS, *DESIGN, *MODE)
 
 
 def clean_missing_codes(frame: pd.DataFrame) -> pd.DataFrame:
@@ -223,17 +229,99 @@ def flag_income_not_available(frame: pd.DataFrame) -> pd.DataFrame:
     return frame
 
 
+INCOME_NOT_DECLARED = "not declared"
+INCOME_NOT_AVAILABLE = "not available"
+INCOME_QUINTILES = ("Q1", "Q2", "Q3", "Q4", "Q5", INCOME_NOT_DECLARED, INCOME_NOT_AVAILABLE)
+
+
+# eisced -> three education levels (point 9): below upper secondary, upper secondary
+# and post-secondary non-tertiary, tertiary. 0 and 55 are already missing.
+EDUCATION_LEVELS = {1: "low", 2: "low", 3: "medium", 4: "medium", 5: "medium", 6: "high", 7: "high"}
+
+# domicil -> urban / rural (point 8): rural = country village + farm or home in countryside.
+AREAS = {1: "urban", 2: "urban", 3: "urban", 4: "rural", 5: "rural"}
+
+# agea -> age groups, with an open top group because ESS11 ages are top-coded at 90
+# (point 1). The two Dutch ESS7 respondents aged 14 fall in "under 30".
+AGE_GROUPS = ("under 30", "30-44", "45-59", "60-74", "75+")
+AGE_GROUP_BOUNDS = (0, 30, 45, 60, 75, np.inf)
+
+# Labels for the other controls, from the ESS value labels.
+GENDERS = {1: "male", 2: "female"}
+MAIN_ACTIVITIES = {
+    1: "paid work", 2: "education", 3: "unemployed, looking for job",
+    4: "unemployed, not looking for job", 5: "permanently sick or disabled", 6: "retired",
+    7: "community or military service", 8: "housework, looking after children, others", 9: "other",
+}
+BORN_IN_COUNTRY = {1: "yes", 2: "no"}
+
+
+def as_categories(values: pd.Series, categories: tuple[str, ...], ordered: bool = False) -> pd.Series:
+    """A categorical restricted to ``categories``, in that order; any other value becomes missing."""
+    return pd.Series(pd.Categorical(values, categories=list(categories), ordered=ordered),
+                     index=values.index)
+
+
+def code_labels(codes: pd.Series, labels: dict[int, str], ordered: bool = False) -> pd.Series:
+    """Map ESS codes to ``labels`` as a categorical, in code order; other codes become missing."""
+    return as_categories(codes.map(labels), tuple(dict.fromkeys(labels.values())), ordered)
+
+
+def add_social_position(frame: pd.DataFrame) -> pd.DataFrame:
+    """Derive the social-position variables used for the social gradient.
+
+    Income quintiles pair the national ``hinctnta`` deciles (1-2 -> Q1, ..., 9-10 -> Q5).
+    A respondent without a decile is kept, in "not declared", because income
+    non-response is socially patterned; in the country-waves where the ESS gives
+    no income at all (``income_not_available``), the category is "not available".
+    """
+    quintile = ("Q" + ((frame["hinctnta"] + 1) // 2).astype("Int64").astype(str)).where(
+        frame["hinctnta"].notna(), INCOME_NOT_DECLARED)
+    quintile = quintile.where(~frame["income_not_available"], INCOME_NOT_AVAILABLE)
+    frame["income_quintile"] = as_categories(quintile, INCOME_QUINTILES)
+    frame["education"] = code_labels(frame["eisced"], EDUCATION_LEVELS, ordered=True)
+    frame["area"] = code_labels(frame["domicil"], AREAS)
+    frame["age_group"] = pd.cut(frame["agea"], AGE_GROUP_BOUNDS, right=False, labels=list(AGE_GROUPS),
+                                ordered=True)
+    frame["gender"] = code_labels(frame["gndr"], GENDERS)
+    frame["main_activity"] = code_labels(frame["mnactic"], MAIN_ACTIVITIES)
+    frame["born_in_country"] = code_labels(frame["brncntr"], BORN_IN_COUNTRY)
+    return frame
+
+
 def build_analysis_dataset(raw_dir: Path = DEFAULT_RAW_DIR) -> pd.DataFrame:
     """Build the analysis dataset from the raw files in ``raw_dir``."""
     ess7 = add_ess7_design(load_wave(raw_dir, 7), raw_dir)
     stacked = pd.concat([ess7, load_wave(raw_dir, 11)], ignore_index=True)
-    dataset = add_mode(flag_missing_design(flag_income_not_available(add_indicators(stacked))))
+    dataset = (stacked
+               .pipe(add_indicators)
+               .pipe(flag_income_not_available)
+               .pipe(add_social_position)
+               .pipe(flag_missing_design)
+               .pipe(add_mode))
     return dataset[list(ANALYSIS_COLUMNS)].reset_index(drop=True)
 
 
 # Indicators counted in the count table: the Barriers, then the single items.
 COUNTED = (*BARRIER_ITEMS, *SINGLE_ITEMS)
 ESS19_TOTAL = "ESS-19"
+
+
+def by_country_with_ess19_totals(counts: pd.DataFrame) -> pd.DataFrame:
+    """Sum ``counts`` (one row per respondent, with cntry and wave) by country and wave.
+
+    One row per country and wave in ESS-19 order, then one ESS-19 row per wave;
+    every summed column comes back as integers.
+    """
+    by_country = counts.groupby(["wave", "cntry"]).sum().reset_index()
+    by_country["order"] = by_country["cntry"].map({c: i for i, c in enumerate(ESS_19)})
+    totals = counts.drop(columns="cntry").groupby("wave").sum().reset_index()
+    totals["cntry"] = ESS19_TOTAL
+    totals["order"] = len(ESS_19)
+    table = pd.concat([by_country, totals]).sort_values(["wave", "order"])
+    value_columns = [c for c in counts.columns if c not in ("cntry", "wave")]
+    table[value_columns] = table[value_columns].astype(int)
+    return table[["cntry", "wave", *value_columns]].reset_index(drop=True)
 
 
 def count_table(dataset: pd.DataFrame) -> pd.DataFrame:
@@ -256,15 +344,31 @@ def count_table(dataset: pd.DataFrame) -> pd.DataFrame:
         "barriers_unknown": (dataset["unmet_healthcare_need"] == 1) & dataset["cost_barrier"].isna(),
         **{column: dataset[column] == 1 for column in COUNTED},
     })
-    by_country = counts.groupby(["wave", "cntry"]).sum().reset_index()
-    by_country["order"] = by_country["cntry"].map({c: i for i, c in enumerate(ESS_19)})
-    totals = counts.drop(columns="cntry").groupby("wave").sum().reset_index()
-    totals["cntry"] = ESS19_TOTAL
-    totals["order"] = len(ESS_19)
-    table = pd.concat([by_country, totals]).sort_values(["wave", "order"])
-    value_columns = [c for c in counts.columns if c not in ("cntry", "wave")]
-    table[value_columns] = table[value_columns].astype(int)
-    return table[["cntry", "wave", *value_columns]].reset_index(drop=True)
+    return by_country_with_ess19_totals(counts)
+
+
+def income_non_response_table(dataset: pd.DataFrame) -> pd.DataFrame:
+    """Unweighted income non-response by country and wave, for the annexes.
+
+    One row per country and wave, then one ESS-19 row per wave: the number of
+    countries the row covers, the respondents, those whose income is "not
+    declared" (refusal, don't know or no answer to ``hinctnta``) and their
+    percentage. The country-waves where income is "not available" (Estonia ESS7)
+    are left out, rows and ESS-19 totals alike (decision 3 of the facts note), so
+    the 2014 total covers 18 countries.
+    """
+    available = dataset[~dataset["income_not_available"]]
+    counts = pd.DataFrame({
+        "cntry": available["cntry"],
+        "wave": available["wave"],
+        "respondents": 1,
+        "income_not_declared": available["income_quintile"] == INCOME_NOT_DECLARED,
+    })
+    table = by_country_with_ess19_totals(counts)
+    countries = available.groupby("wave")["cntry"].nunique()
+    table.insert(2, "countries", table["wave"].map(countries).where(table["cntry"] == ESS19_TOTAL, 1))
+    table["income_not_declared_pct"] = (100 * table["income_not_declared"] / table["respondents"]).round(1)
+    return table
 
 
 DEFAULT_PROCESSED_DIR = DEFAULT_RAW_DIR.parent / "processed"
