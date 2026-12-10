@@ -14,14 +14,17 @@ $endif$
   teacher: [$teacher$],
   class: [$class$],
   date: [$date$],
-  footer-left: [$footer-left$],
+  school-year: [$school-year$],
   ai-statement: [$ai-statement$],
-  logo: "$cover-logo$",
+  cover-logo: "$cover-logo$",
 $if(lang)$
   lang: "$lang$",
 $endif$
+$if(region)$
+  region: "$region$",
+$endif$
 $if(section-numbering)$
-  sectionnumbering: "$section-numbering$",
+  section-numbering: "$section-numbering$",
 $endif$
   part-page-break: $if(part-page-break)$true$else$false$endif$,
   doc,

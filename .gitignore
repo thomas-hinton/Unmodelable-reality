@@ -23,3 +23,5 @@ data/processed/**
 report/report.pdf
 report/report.typ
 report/report_files/
+
+/.quarto/

@@ -13,22 +13,21 @@
   teacher: none,
   class: none,
   date: none,
-  footer-left: none,
+  school-year: none,
   ai-statement: none,
-  logo: none,
+  cover-logo: none,
   lang: "en",
   region: "GB",
-  font: ("Carlito",),
-  fontsize: 11pt,
-  sectionnumbering: none,
+  section-numbering: none,
   part-page-break: false,
   doc,
 ) = {
+  let fontsize = 11pt
   set document(title: title)
-  set text(lang: lang, region: region, font: font, size: fontsize)
+  set text(lang: lang, region: region, font: "Carlito", size: fontsize)
   set par(justify: true, leading: 0.6em, spacing: 0.9em)
   set page(paper: "a4", margin: (x: 2.2cm, top: 2.6cm, bottom: 2.4cm))
-  set heading(numbering: sectionnumbering)
+  set heading(numbering: section-numbering)
   show heading: set text(weight: "bold")
   show heading.where(level: 1): set text(size: 1.3em)
   show heading.where(level: 1): set block(above: 1.4em, below: 0.8em)
@@ -51,7 +50,7 @@
 
   // Cover page: no header, no footer, not counted in "Page X of Y".
   page(header: none, footer: none)[
-    #if logo != none { align(center, image(logo, width: 4.2cm)) }
+    #if cover-logo != none { align(center, image(cover-logo, width: 4.2cm)) }
     #v(1.2cm)
     #align(center)[
       #text(size: 1.15em)[#course] \
@@ -102,13 +101,10 @@
       set text(size: small)
       line(length: 100%, stroke: 0.4pt)
       v(-0.4em)
-      grid(
-        columns: (1fr, auto, 1fr),
-        align: (left, center, right),
-        footer-left,
-        [Page #counter(page).display() of #counter(page).final().first()],
-        members.join(", "),
-      )
+      align(center)[
+        #school-year · Page #counter(page).display() of
+        #counter(page).final().first() · #members.join(", ")
+      ]
     },
   )
 

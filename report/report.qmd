@@ -13,7 +13,7 @@ teacher: "Valentin Brunel (IRD / MSH Sud)"
 class: "Class 3"
 date: 2026-12-11
 date-format: "D MMMM YYYY"
-footer-left: "EPF Montpellier 2026-2027"
+school-year: "EPF Montpellier 2026-2027"
 cover-logo: "assets/epf-logo.png"
 ai-statement: >-
   The research question, the hypotheses and the methodological choices were
