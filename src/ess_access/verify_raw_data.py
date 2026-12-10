@@ -1,8 +1,6 @@
 """Verify that the ESS raw data downloaded by the owner is complete and correct.
 
-Run from the repository root:
-
-    uv run verify-raw-data            # checks data/raw/
+    uv run verify-raw-data            # checks data/raw/ of this repository
     uv run verify-raw-data --raw-dir some/other/folder
 
 Prints one PASS/FAIL line per check, then the list of what to re-download,
@@ -13,13 +11,14 @@ from __future__ import annotations
 
 import argparse
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import pandas as pd
 import pyreadstat
 
-DEFAULT_RAW_DIR = Path("data/raw")
+REPO_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_RAW_DIR = REPO_ROOT / "data" / "raw"
 
 # The 19 countries present in both ESS7 and ESS11 (see GLOSSARY.md).
 ESS_19 = (
@@ -43,6 +42,44 @@ REQUIRED_VARIABLES = (
     "dweight", "pspwght", "pweight", "anweight",
 )
 
+DESIGN_VARIABLES = ("psu", "stratum")
+JOIN_KEYS = ("cntry", "idno")
+
+
+@dataclass(frozen=True)
+class RoundFiles:
+    """What the owner must download for one ESS round, and where it goes."""
+
+    round: int
+    edition: str
+    variable_notes: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def label(self) -> str:
+        return f"ESS{self.round}"
+
+    def folder(self, raw_dir: Path, kind: str) -> Path:
+        return raw_dir / f"ess{self.round}" / kind
+
+    @property
+    def data_download(self) -> str:
+        return f"the {self.label} integrated file, edition {self.edition}, SPSS format"
+
+    @property
+    def sddf_download(self) -> str:
+        return f"the {self.label} SDDF (sample design data file), SPSS format"
+
+
+ESS7 = RoundFiles(
+    round=7,
+    edition="2.3",
+    # anweight was added to the ESS7 integrated file in edition 2.3 (ESS Data Portal
+    # notice, 24 November 2023). The ESS weighting guide v1.1 (2020), which predates
+    # that edition, says to derive it as pspwght * pweight for rounds 1-8.
+    variable_notes={"anweight": "anweight was added in edition 2.3; an older edition lacks it"},
+)
+ESS11 = RoundFiles(round=11, edition="4.2")
+
 
 @dataclass(frozen=True)
 class CheckResult:
@@ -54,55 +91,55 @@ class CheckResult:
     fix: str = ""
 
 
-def find_single_sav(folder: Path) -> tuple[Path | None, str]:
-    """Return the only .sav file in ``folder``, or None and the reason."""
+@dataclass(frozen=True)
+class SavFile:
+    """A readable .sav file: its path and the names of its variables."""
+
+    path: Path
+    columns: list[str]
+
+    def read(self, wanted: list[str] | tuple[str, ...]) -> pd.DataFrame:
+        """Read only the ``wanted`` columns that exist in the file."""
+        frame, _ = pyreadstat.read_sav(str(self.path), usecols=[c for c in wanted if c in self.columns],
+                                       apply_value_formats=False)
+        return frame
+
+
+def sav_files_in(folder: Path) -> list[Path]:
     if not folder.is_dir():
-        return None, f"folder {folder} does not exist"
-    files = sorted(p for p in folder.iterdir() if p.suffix.lower() == ".sav")
+        return []
+    return sorted(p for p in folder.iterdir() if p.suffix.lower() == ".sav")
+
+
+def open_single_sav(label: str, folder: Path, download: str) -> tuple[CheckResult, SavFile | None]:
+    """Check that ``folder`` holds exactly one readable .sav file, and open it."""
+    name = f"{label}: file present and readable"
+    files = sav_files_in(folder)
+    fix = f"Download {download} and put it in {folder}/"
+    if not folder.is_dir():
+        return CheckResult(name, False, f"folder {folder} does not exist", fix), None
     if not files:
-        return None, f"no .sav file in {folder}"
+        return CheckResult(name, False, f"no .sav file in {folder}", fix), None
     if len(files) > 1:
         names = ", ".join(p.name for p in files)
-        return None, f"several .sav files in {folder} ({names}); keep only one"
-    return files[0], ""
-
-
-def check_readable(label: str, folder: Path, what_to_get: str) -> tuple[CheckResult, Path | None]:
-    """Check that ``folder`` holds exactly one readable .sav file."""
-    name = f"{label}: file present and readable"
-    path, problem = find_single_sav(folder)
-    if path is None:
-        return CheckResult(name, False, problem, f"Download {what_to_get} and put it in {folder}/"), None
+        return CheckResult(name, False, f"several .sav files in {folder} ({names})",
+                           f"Keep only one .sav file in {folder}/"), None
+    path = files[0]
     try:
-        pyreadstat.read_sav(str(path), metadataonly=True)
+        _, meta = pyreadstat.read_sav(str(path), metadataonly=True)
     except Exception as error:  # pyreadstat raises several error types
-        return (
-            CheckResult(name, False, f"{path.name} cannot be read ({error})",
-                        f"Download {what_to_get} again; the file may be corrupt"),
-            None,
-        )
-    return CheckResult(name, True, path.name), path
+        return CheckResult(name, False, f"{path.name} cannot be read ({error})",
+                           f"Download {download} again; the file may be corrupt"), None
+    return CheckResult(name, True, path.name), SavFile(path, list(meta.column_names))
 
 
-def read_columns(path: Path, wanted: list[str], available: list[str]) -> pd.DataFrame:
-    """Read only the ``wanted`` columns that exist in the file."""
-    columns = [c for c in wanted if c in available]
-    frame, _ = pyreadstat.read_sav(str(path), usecols=columns, apply_value_formats=False)
-    return frame
-
-
-def check_countries(label: str, frame: pd.DataFrame, what_to_get: str) -> CheckResult:
-    name = f"{label}: all ESS-19 countries present"
-    if "cntry" not in frame.columns:
-        return CheckResult(name, False, "variable cntry is missing, countries cannot be checked",
-                           f"Download {what_to_get} with all variables")
-    found = set(frame["cntry"].astype(str).str.strip())
-    missing = [c for c in ESS_19 if c not in found]
-    if missing:
-        return CheckResult(name, False, f"missing countries: {', '.join(missing)}",
-                           f"Download {what_to_get} for all countries "
-                           f"(missing in {label}: {', '.join(missing)})")
-    return CheckResult(name, True, f"{len(ESS_19)} countries found")
+def missing_variables_result(name: str, missing: list[str], download: str,
+                             note: str = "") -> CheckResult:
+    detail = f"missing variables: {', '.join(missing)}"
+    if note:
+        detail += f" ({note})"
+    return CheckResult(name, False, detail,
+                       f"Download {download} with all variables (missing: {', '.join(missing)})")
 
 
 def distinct_values(frame: pd.DataFrame, column: str) -> list[str]:
@@ -113,74 +150,71 @@ def distinct_values(frame: pd.DataFrame, column: str) -> list[str]:
     return sorted({str(v).strip() for v in values})
 
 
-def check_round(label: str, frame: pd.DataFrame, expected: int, what_to_get: str) -> CheckResult:
-    name = f"{label}: is ESS round {expected}"
+def check_round_number(spec: RoundFiles, frame: pd.DataFrame) -> CheckResult:
+    name = f"{spec.label} data: is ESS round {spec.round}"
     if "essround" not in frame.columns:
-        return CheckResult(name, False, "variable essround is missing, the round cannot be checked",
-                           f"Download {what_to_get} with all variables")
+        return missing_variables_result(name, ["essround"], spec.data_download)
     rounds = distinct_values(frame, "essround")
-    if rounds != [str(expected)]:
-        return CheckResult(name, False, f"file contains round {', '.join(rounds) or 'none'}, "
-                           f"expected {expected}",
-                           f"Replace the {label} file with {what_to_get}")
-    return CheckResult(name, True, f"essround = {expected}")
+    if rounds != [str(spec.round)]:
+        return CheckResult(name, False,
+                           f"file contains round {', '.join(rounds) or 'none'}, expected {spec.round}",
+                           f"Replace the {spec.label} data file with {spec.data_download}")
+    return CheckResult(name, True, f"essround = {spec.round}")
 
 
-def check_edition(label: str, frame: pd.DataFrame, expected: str, what_to_get: str) -> CheckResult:
-    name = f"{label}: is edition {expected}"
+def check_edition(spec: RoundFiles, frame: pd.DataFrame) -> CheckResult:
+    name = f"{spec.label} data: is edition {spec.edition}"
     if "edition" not in frame.columns:
         return CheckResult(name, True, "edition not recorded in the file; "
-                           f"make sure you downloaded edition {expected}")
+                           f"make sure you downloaded edition {spec.edition}")
     editions = distinct_values(frame, "edition")
-    if editions != [expected]:
-        return CheckResult(name, False, f"file is edition {', '.join(editions) or 'unknown'}, "
-                           f"expected {expected}",
-                           f"Replace the {label} file with {what_to_get}")
-    return CheckResult(name, True, f"edition = {expected}")
+    if editions != [spec.edition]:
+        return CheckResult(name, False,
+                           f"file is edition {', '.join(editions) or 'unknown'}, expected {spec.edition}",
+                           f"Replace the {spec.label} data file with {spec.data_download}")
+    return CheckResult(name, True, f"edition = {spec.edition}")
 
 
-# anweight was added to the ESS7 integrated file in edition 2.3 (ESS Data Portal notice,
-# 24 November 2023); older ESS7 editions lack it. The 2020 ESS weighting guide (v1.1)
-# says to derive it as pspwght * pweight for rounds 1-8, which predates edition 2.3.
-VARIABLE_NOTES = {
-    ("ESS7 data", "anweight"): "anweight was added in edition 2.3; an older edition lacks it",
-}
-
-
-def check_variables(label: str, available: list[str], what_to_get: str) -> CheckResult:
-    name = f"{label}: required variables present"
-    missing = [v for v in REQUIRED_VARIABLES if v not in available]
+def check_countries(spec: RoundFiles, frame: pd.DataFrame) -> CheckResult:
+    name = f"{spec.label} data: all ESS-19 countries present"
+    if "cntry" not in frame.columns:
+        return missing_variables_result(name, ["cntry"], spec.data_download)
+    found = set(frame["cntry"].astype(str).str.strip())
+    missing = [c for c in ESS_19 if c not in found]
     if missing:
-        detail = f"missing variables: {', '.join(missing)}"
-        notes = [VARIABLE_NOTES[(label, v)] for v in missing if (label, v) in VARIABLE_NOTES]
-        if notes:
-            detail += f" ({'; '.join(notes)})"
-        return CheckResult(name, False, detail,
-                           f"Download {what_to_get} with all variables "
-                           f"(missing in {label}: {', '.join(missing)})")
+        return CheckResult(name, False, f"missing countries: {', '.join(missing)}",
+                           f"Download {spec.data_download} for all countries "
+                           f"(missing: {', '.join(missing)})")
+    return CheckResult(name, True, f"{len(ESS_19)} countries found")
+
+
+def check_variables(spec: RoundFiles, columns: list[str]) -> CheckResult:
+    name = f"{spec.label} data: required variables present"
+    missing = [v for v in REQUIRED_VARIABLES if v not in columns]
+    if missing:
+        note = "; ".join(spec.variable_notes[v] for v in missing if v in spec.variable_notes)
+        return missing_variables_result(name, missing, spec.data_download, note)
     return CheckResult(name, True, f"{len(REQUIRED_VARIABLES)} variables found")
 
 
-def check_wave(label: str, folder: Path, expected_round: int, expected_edition: str,
-               what_to_get: str) -> tuple[list[CheckResult], pd.DataFrame | None, list[str]]:
+def check_data_file(spec: RoundFiles, raw_dir: Path) -> tuple[list[CheckResult], SavFile | None, pd.DataFrame | None]:
     """Run every check on one round's integrated data file.
 
-    Also returns the file's identification columns, for the SDDF join checks,
-    and the names of all its variables.
+    Also returns the opened file and its identification columns, for the design checks.
     """
-    readable, path = check_readable(label, folder, what_to_get)
-    if path is None:
-        return [readable], None, []
-    _, meta = pyreadstat.read_sav(str(path), metadataonly=True)
-    frame = read_columns(path, ["cntry", "idno", "essround", "edition"], meta.column_names)
+    readable, sav = open_single_sav(f"{spec.label} data", spec.folder(raw_dir, "data"),
+                                    spec.data_download)
+    if sav is None:
+        return [readable], None, None
+    frame = sav.read(["cntry", "idno", "essround", "edition"])
     results = [
         readable,
-        check_round(label, frame, expected_round, what_to_get),
-        check_edition(label, frame, expected_edition, what_to_get),
-        check_countries(label, frame, what_to_get),
-        check_variables(label, meta.column_names, what_to_get),
+        check_round_number(spec, frame),
+        check_edition(spec, frame),
+        check_countries(spec, frame),
+        check_variables(spec, sav.columns),
     ]
-    return results, frame, meta.column_names
+    return results, sav, frame
 
 
 def respondent_keys(frame: pd.DataFrame) -> pd.DataFrame:
@@ -189,89 +223,86 @@ def respondent_keys(frame: pd.DataFrame) -> pd.DataFrame:
         "cntry": frame["cntry"].astype(str).str.strip(),
         "idno": pd.to_numeric(frame["idno"], errors="coerce"),
     })
-    return keys[keys["cntry"].isin(ESS_19)].drop_duplicates()
+    return keys[keys["cntry"].isin(ESS_19)]
 
 
-def countries_not_joining(wave: pd.DataFrame, sddf: pd.DataFrame) -> list[str]:
-    """ESS-19 countries where some respondents of ``wave`` have no row in ``sddf``."""
-    merged = respondent_keys(wave).merge(respondent_keys(sddf), how="left",
-                                         on=["cntry", "idno"], indicator=True)
+def countries_with_duplicates(keys: pd.DataFrame) -> list[str]:
+    duplicated = set(keys.loc[keys.duplicated(list(JOIN_KEYS)), "cntry"])
+    return [c for c in ESS_19 if c in duplicated]
+
+
+def countries_not_joining(data_keys: pd.DataFrame, sddf_keys: pd.DataFrame) -> list[str]:
+    """ESS-19 countries where some respondents in the data have no row in the SDDF."""
+    merged = data_keys.drop_duplicates().merge(sddf_keys.drop_duplicates(), how="left",
+                                               on=list(JOIN_KEYS), indicator=True)
     unmatched = set(merged.loc[merged["_merge"] == "left_only", "cntry"])
     return [c for c in ESS_19 if c in unmatched]
 
 
-ESS7_SDDF = "the ESS7 SDDF (sample design data file), SPSS format"
-ESS11_SDDF = "the ESS11 SDDF (sample design data file), SPSS format"
-DESIGN_VARIABLES = ("psu", "stratum")
-
-
-def check_sddf(label: str, folder: Path, wave: pd.DataFrame | None,
-               what_to_get: str) -> list[CheckResult]:
-    """Check an SDDF: readable, holds psu and stratum, joins the wave on cntry + idno."""
-    readable, path = check_readable(label, folder, what_to_get)
-    if path is None:
+def check_sddf(spec: RoundFiles, raw_dir: Path, data: pd.DataFrame | None) -> list[CheckResult]:
+    """Check an SDDF: readable, holds psu and stratum, one row per respondent of the data."""
+    label = f"{spec.label} SDDF"
+    readable, sav = open_single_sav(label, spec.folder(raw_dir, "sddf"), spec.sddf_download)
+    if sav is None:
         return [readable]
-    _, meta = pyreadstat.read_sav(str(path), metadataonly=True)
     results = [readable]
 
-    name = f"{label}: has {', '.join(DESIGN_VARIABLES)} and join keys cntry, idno"
-    needed = [*DESIGN_VARIABLES, "cntry", "idno"]
-    missing = [v for v in needed if v not in meta.column_names]
+    name = f"{label}: has {', '.join(DESIGN_VARIABLES)} and join keys {', '.join(JOIN_KEYS)}"
+    missing = [v for v in (*DESIGN_VARIABLES, *JOIN_KEYS) if v not in sav.columns]
     if missing:
-        results.append(CheckResult(name, False, f"missing variables: {', '.join(missing)}",
-                                   f"Download {what_to_get} again with all variables "
-                                   f"(missing: {', '.join(missing)})"))
+        results.append(missing_variables_result(name, missing, spec.sddf_download))
         return results
     results.append(CheckResult(name, True))
 
-    if wave is None or not {"cntry", "idno"} <= set(wave.columns):
+    if data is None or not set(JOIN_KEYS) <= set(data.columns):
         return results  # the data file problem is already reported
-    sddf = read_columns(path, ["cntry", "idno"], meta.column_names)
+    sddf_keys = respondent_keys(sav.read(JOIN_KEYS))
     name = f"{label}: joins the data file on cntry + idno for the ESS-19"
-    broken = countries_not_joining(wave, sddf)
-    if broken:
+    duplicated = countries_with_duplicates(sddf_keys)
+    broken = countries_not_joining(respondent_keys(data), sddf_keys)
+    if duplicated:
+        results.append(CheckResult(name, False,
+                                   f"several design rows for one respondent in: {', '.join(duplicated)}",
+                                   f"Download {spec.sddf_download} again "
+                                   f"(duplicate respondents in: {', '.join(duplicated)})"))
+    elif broken:
         results.append(CheckResult(name, False,
                                    f"respondents without a design row in: {', '.join(broken)}",
-                                   f"Download {what_to_get} for all countries, matching the "
+                                   f"Download {spec.sddf_download} for all countries, matching the "
                                    f"data file (no match in: {', '.join(broken)})"))
     else:
-        results.append(CheckResult(name, True, "every ESS-19 respondent has a design row"))
+        results.append(CheckResult(name, True, "every ESS-19 respondent has one design row"))
     return results
 
 
-def check_ess11_design(raw_dir: Path, wave: pd.DataFrame | None,
-                       columns: list[str]) -> list[CheckResult]:
+def check_ess11_design(raw_dir: Path, sav: SavFile | None,
+                       data: pd.DataFrame | None) -> list[CheckResult]:
     """psu and stratum: in the ESS11 integrated file, or else in an ESS11 SDDF."""
-    if wave is None:
+    if sav is None:
         return []  # the data file problem is already reported
-    name = f"ESS11 data: has {', '.join(DESIGN_VARIABLES)}"
-    missing = [v for v in DESIGN_VARIABLES if v not in columns]
+    name = f"{ESS11.label} data: has {', '.join(DESIGN_VARIABLES)}"
+    missing = [v for v in DESIGN_VARIABLES if v not in sav.columns]
     if not missing:
         return [CheckResult(name, True, "in the integrated file")]
-    sddf_folder = raw_dir / "ess11" / "sddf"
-    sddf_present = sddf_folder.is_dir() and any(
-        p.suffix.lower() == ".sav" for p in sddf_folder.iterdir())
-    if sddf_present:
-        return check_sddf("ESS11 SDDF", sddf_folder, wave, ESS11_SDDF)
+    sddf_folder = ESS11.folder(raw_dir, "sddf")
+    if sav_files_in(sddf_folder):
+        return check_sddf(ESS11, raw_dir, data)
     return [CheckResult(name, False,
                         f"missing variables: {', '.join(missing)}, and no ESS11 SDDF in {sddf_folder}",
-                        f"Download the ESS11 integrated file with all variables, or "
-                        f"{ESS11_SDDF} into {sddf_folder}/")]
+                        f"Download {ESS11.data_download} with all variables, or "
+                        f"{ESS11.sddf_download} into {sddf_folder}/")]
 
 
 def verify(raw_dir: Path) -> list[CheckResult]:
     """Run every check on ``raw_dir`` and return the results in order."""
-    results: list[CheckResult] = []
-    ess7_results, ess7, _ = check_wave("ESS7 data", raw_dir / "ess7" / "data", 7, "2.3",
-                                       "the ESS7 integrated file, edition 2.3, SPSS format")
-    results += ess7_results
-    results += check_sddf("ESS7 SDDF", raw_dir / "ess7" / "sddf", ess7, ESS7_SDDF)
-    ess11_results, ess11, ess11_columns = check_wave(
-        "ESS11 data", raw_dir / "ess11" / "data", 11, "4.2",
-        "the ESS11 integrated file, edition 4.2, SPSS format")
-    results += ess11_results
-    results += check_ess11_design(raw_dir, ess11, ess11_columns)
-    return results
+    ess7_results, _, ess7_data = check_data_file(ESS7, raw_dir)
+    ess11_results, ess11_sav, ess11_data = check_data_file(ESS11, raw_dir)
+    return [
+        *ess7_results,
+        *check_sddf(ESS7, raw_dir, ess7_data),
+        *ess11_results,
+        *check_ess11_design(raw_dir, ess11_sav, ess11_data),
+    ]
 
 
 def format_report(results: list[CheckResult]) -> str:

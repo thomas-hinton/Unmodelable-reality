@@ -70,6 +70,10 @@ def run(raw, capsys):
     return exit_code, capsys.readouterr().out
 
 
+def failing_checks(out):
+    return [line for line in out.splitlines() if line.startswith("[FAIL]")]
+
+
 def test_complete_correct_set_passes(raw_dir, capsys):
     exit_code, out = run(raw_dir, capsys)
 
@@ -86,7 +90,7 @@ def test_missing_ess19_country_fails_naming_the_country(raw_dir, capsys):
     exit_code, out = run(raw_dir, capsys)
 
     assert exit_code == 1
-    fail_lines = [line for line in out.splitlines() if line.startswith("[FAIL]")]
+    fail_lines = failing_checks(out)
     assert len(fail_lines) == 1
     assert "ESS11" in fail_lines[0]
     assert "IL" in fail_lines[0]
@@ -98,7 +102,7 @@ def test_missing_medtr_variable_fails_naming_the_variable(raw_dir, capsys):
     exit_code, out = run(raw_dir, capsys)
 
     assert exit_code == 1
-    fail_lines = [line for line in out.splitlines() if line.startswith("[FAIL]")]
+    fail_lines = failing_checks(out)
     assert len(fail_lines) == 1
     assert "ESS7" in fail_lines[0]
     assert "medtrwl" in fail_lines[0]
@@ -111,7 +115,7 @@ def test_wrong_round_fails(raw_dir, capsys):
     exit_code, out = run(raw_dir, capsys)
 
     assert exit_code == 1
-    fail_lines = [line for line in out.splitlines() if line.startswith("[FAIL]")]
+    fail_lines = failing_checks(out)
     assert len(fail_lines) == 1
     assert "ESS11" in fail_lines[0]
     assert "round" in fail_lines[0]
@@ -124,7 +128,7 @@ def test_different_edition_fails_naming_both_editions(raw_dir, capsys):
     exit_code, out = run(raw_dir, capsys)
 
     assert exit_code == 1
-    fail_lines = [line for line in out.splitlines() if line.startswith("[FAIL]")]
+    fail_lines = failing_checks(out)
     assert len(fail_lines) == 1
     assert "edition" in fail_lines[0]
     assert "2.2" in fail_lines[0]
@@ -137,7 +141,7 @@ def test_missing_ess7_sddf_fails(raw_dir, capsys):
     exit_code, out = run(raw_dir, capsys)
 
     assert exit_code == 1
-    fail_lines = [line for line in out.splitlines() if line.startswith("[FAIL]")]
+    fail_lines = failing_checks(out)
     assert len(fail_lines) == 1
     assert "ESS7 SDDF" in fail_lines[0]
     assert "SDDF" in out.split("What to fix:")[1]
@@ -150,7 +154,7 @@ def test_ess7_sddf_not_joining_for_a_country_fails_naming_it(raw_dir, capsys):
     exit_code, out = run(raw_dir, capsys)
 
     assert exit_code == 1
-    fail_lines = [line for line in out.splitlines() if line.startswith("[FAIL]")]
+    fail_lines = failing_checks(out)
     assert len(fail_lines) == 1
     assert "ESS7 SDDF" in fail_lines[0]
     assert "PT" in fail_lines[0]
@@ -162,7 +166,7 @@ def test_ess7_sddf_without_design_variables_fails_naming_them(raw_dir, capsys):
     exit_code, out = run(raw_dir, capsys)
 
     assert exit_code == 1
-    fail_lines = [line for line in out.splitlines() if line.startswith("[FAIL]")]
+    fail_lines = failing_checks(out)
     assert len(fail_lines) == 1
     assert "ESS7 SDDF" in fail_lines[0]
     assert "stratum" in fail_lines[0]
@@ -174,7 +178,7 @@ def test_ess11_without_design_variables_and_without_sddf_fails(raw_dir, capsys):
     exit_code, out = run(raw_dir, capsys)
 
     assert exit_code == 1
-    fail_lines = [line for line in out.splitlines() if line.startswith("[FAIL]")]
+    fail_lines = failing_checks(out)
     assert len(fail_lines) == 1
     assert "ESS11" in fail_lines[0]
     assert "psu" in fail_lines[0] and "stratum" in fail_lines[0]
@@ -199,7 +203,7 @@ def test_ess7_without_anweight_fails_and_points_to_edition_2_3(raw_dir, capsys):
     exit_code, out = run(raw_dir, capsys)
 
     assert exit_code == 1
-    fail_lines = [line for line in out.splitlines() if line.startswith("[FAIL]")]
+    fail_lines = failing_checks(out)
     assert len(fail_lines) == 1
     assert "anweight" in fail_lines[0]
     assert "added in edition 2.3" in fail_lines[0]
@@ -221,6 +225,20 @@ def test_unreadable_file_fails(raw_dir, capsys):
     exit_code, out = run(raw_dir, capsys)
 
     assert exit_code == 1
-    fail_lines = [line for line in out.splitlines() if line.startswith("[FAIL]")]
+    fail_lines = failing_checks(out)
     assert len(fail_lines) == 1
     assert "ESS11" in fail_lines[0] and "cannot be read" in fail_lines[0]
+
+
+def test_ess7_sddf_with_duplicate_respondents_fails_naming_the_country(raw_dir, capsys):
+    sddf = sddf_frame()
+    duplicated = pd.concat([sddf, sddf[sddf["cntry"] == "FR"]], ignore_index=True)
+    write_sav(duplicated, raw_dir / "ess7" / "sddf" / "ESS7SDDFe01_1.sav")
+
+    exit_code, out = run(raw_dir, capsys)
+
+    assert exit_code == 1
+    fail_lines = failing_checks(out)
+    assert len(fail_lines) == 1
+    assert "ESS7 SDDF" in fail_lines[0]
+    assert "FR" in fail_lines[0]
