@@ -24,15 +24,14 @@ Download, in **SPSS (`.sav`) format** and with **all variables** (no subsetting 
 | What | Edition | Put it in |
 |---|---|---|
 | ESS7 (2014) integrated file | **2.3** | `data/raw/ess7/data/` |
-| ESS7 SDDF (sample design data file: `psu`, `stratum`) | latest | `data/raw/ess7/sddf/` |
-| ESS7 documentation (questionnaire, data documentation report, codebook) and the ESS weighting guide | matching 2.3 | `data/raw/ess7/docs/` |
+| ESS7 SDDF (sample design data file: `psu`, `stratum`) | **1.2** | `data/raw/ess7/sddf/` |
+| ESS7 documentation: source main questionnaire, Data Documentation Report (ed. 3.2), Appendix A7 codebook (ed. 1.0), and the ESS weighting guide | as listed | `data/raw/ess7/docs/` |
 | ESS11 (2023) integrated file | **4.2** | `data/raw/ess11/data/` |
-| ESS11 SDDF, only if `psu` and `stratum` are not in the integrated file | latest | `data/raw/ess11/sddf/` |
-| ESS11 documentation (questionnaire, data documentation report, codebook) and the ESS weighting guide | matching 4.2 | `data/raw/ess11/docs/` |
+| ESS11 documentation: source questionnaires, Country Documentation Report (ed. 4.0), Appendix A7 codebook (ed. 4.1), and the ESS weighting guide | as listed | `data/raw/ess11/docs/` |
 
-The ESS weighting guide is the *Guide to Using Weights and Sample Design Indicators with ESS Data* (v1.1, 2020), public at <https://www.europeansocialsurvey.org/sites/default/files/2023-06/ESS_weighting_data_1_1.pdf>; keep a copy in each round's `docs/` folder, as it covers both rounds.
+The documents are listed under *Documents* on each round's study page on the portal. For ESS11 the data documentation report is called the *Country Documentation Report* (fieldwork, mode of data collection and response rates by country). The ESS weighting guide is the *Guide to Using Weights and Sample Design Indicators with ESS Data* (Kaminska, V1.2, 6 July 2023), the *Weighting ESS data (User guide)* link on the same pages; keep a copy in each round's `docs/` folder, as it covers both rounds. The ESS11 Appendix A7 codebook is edition 4.1, the latest on the portal; the ESS11 edition 4.2 download also ships an HTML codebook (`ESS11e04_2 codebook.html`), worth keeping in `docs/`.
 
-Keep exactly one `.sav` file in each `data/` and `sddf/` folder. From round 9 on the integrated file already holds `psu` and `stratum`; for ESS7 they are only in the SDDF, which is joined to the data on `cntry` + `idno`.
+Keep exactly one `.sav` file in each `data/` folder and in `ess7/sddf/`. From round 9 on the integrated file already holds `psu` and `stratum`, so ESS11 needs no SDDF (its `sddf/` folder stays empty); for ESS7 they are only in the SDDF, which is joined to the data on `cntry` + `idno`.
 
 Raw-data layout:
 
@@ -45,10 +44,18 @@ data/
 │   │   └── docs/   ESS7 documentation
 │   └── ess11/
 │       ├── data/   ESS11 integrated file, edition 4.2 (.sav)
-│       ├── sddf/   ESS11 SDDF (.sav), optional
+│       ├── sddf/   empty: not needed for ESS11
 │       └── docs/   ESS11 documentation
 └── processed/      gitignored: derived datasets, always rebuildable from data/raw/
 ```
+
+## Data sources and citations
+
+The files in `data/raw/` come from the ESS Data Portal (downloaded 10 December 2026). The distributor of all three is Sikt. Citations as the portal's *Citation* link gives them (title, edition, year, DOI); the report must reformat them to APA 7:
+
+- European Social Survey European Research Infrastructure (ESS ERIC) (2023) ESS7 - integrated file, edition 2.3 [Data set]. Sikt - Norwegian Agency for Shared Services in Education and Research. <https://doi.org/10.21338/ess7e02_3>.
+- European Social Survey European Research Infrastructure (ESS ERIC) (2019) ESS7 - sample data (SDDF), edition 1.2 [Data set]. Sikt - Norwegian Agency for Shared Services in Education and Research. <https://doi.org/10.21338/ess7sddfe1_2>.
+- European Social Survey European Research Infrastructure (ESS ERIC) (2026) ESS11 - integrated file, edition 4.2 [Data set]. Sikt - Norwegian Agency for Shared Services in Education and Research. <https://doi.org/10.21338/ess11e04_2>.
 
 ## Checking the download
 
@@ -65,7 +72,7 @@ The script prints one `PASS`/`FAIL` line per check, then a "What to fix" list na
 - the variables the analysis needs are present in each round (identification, Unmet healthcare need and Barriers `medtr*`, Healthcare need, social position and controls, weights `dweight`, `pspwght`, `pweight`, `anweight`);
 - `psu` and `stratum` are available: in the ESS11 integrated file (or an ESS11 SDDF), and in the ESS7 SDDF, which must join the ESS7 data on `cntry` + `idno` for every ESS-19 respondent: every `idno` present and numeric in both files, exactly one design row per respondent.
 
-A note on `anweight` in ESS7: the ESS weighting guide (v1.1, 2020) says `anweight` is only provided from round 9 on and must be derived as `pspwght * pweight` for earlier rounds. The ESS7 edition 2.3 release note on the ESS Data Portal (24 November 2023) says this edition adds `anweight` to the integrated file, so the script requires it. A missing `anweight` in ESS7 means an older edition.
+A note on `anweight` in ESS7: the ESS weighting guide (V1.2, 2023) says `anweight` is only provided from round 9 on and must be derived as `pspwght * pweight` for earlier rounds. The ESS7 edition 2.3 release note on the ESS Data Portal (24 November 2023) says this edition adds `anweight` to the integrated file, so the script requires it. A missing `anweight` in ESS7 means an older edition.
 
 ## Notebooks and report
 
