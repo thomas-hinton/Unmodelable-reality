@@ -8,7 +8,7 @@ categories, the fixed effects, the wave × income interaction and the clusters.
 import pandas as pd
 import pytest
 
-from ess_access.models import ModelSpec, design_matrix, fit, model_frame
+from ess_access.models import ModelSpec, design_matrix, fit, key_odds_ratios, model_frame
 from ess_access.prepare import AGE_GROUPS, INCOME_QUINTILES
 
 CATEGORIES = {
@@ -162,3 +162,19 @@ def test_a_level_without_any_case_gets_no_odds_ratio_and_is_flagged():
     assert terms.loc["income_quintile: Q5", ["odds_ratio", "ci_low", "ci_high"]].isna().all()
     assert terms.loc["income_quintile: Q2", "estimable"]
     assert terms.loc["income_quintile: Q2", "odds_ratio"] > 0
+
+
+def test_a_model_refuses_respondents_without_design_information():
+    # Clustering needs every psu: a missing one would silently become a cluster "nan".
+    data = dataset(mixed_sample())
+    data["psu"] = data["psu"].astype(object)
+    data.loc[data.index[data["wave"] == 2023][0], "psu"] = None
+    with pytest.raises(ValueError, match="psu"):
+        model_frame(data, ModelSpec("waiting_barrier", "ESS-19"))
+
+
+def test_key_odds_ratios_keep_the_income_and_education_terms():
+    rows = [person(waiting=float(i < 2), education=education, income=income, health=1.0 + (i == 1))
+            for income in ("Q1", "Q5") for education in ("low", "high") for i in range(5)]
+    key = key_odds_ratios(fit(dataset(rows), ModelSpec("waiting_barrier", "FR")).odds_ratios())
+    assert list(key["term"]) == ["income_quintile: Q5", "education: high"]

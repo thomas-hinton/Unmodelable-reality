@@ -43,6 +43,8 @@ COMPOSITION = Measure("Composition", COMPOSITION_UNIT, REASONS, among_unmet=True
 # Weights (spec #2): pspwght within one country, anweight for pooled estimates.
 COUNTRY_WEIGHT, POOLED_WEIGHT = "pspwght", "anweight"
 
+
+
 TABLE_COLUMNS = ("measure", "unit", "indicator", "area", "wave", "estimate", "se", "ci_low", "ci_high",
                  "n", "n_cases", "weight", "variance_method", "design_fallback")
 
@@ -50,6 +52,11 @@ TABLE_COLUMNS = ("measure", "unit", "indicator", "area", "wave", "estimate", "se
 FRANCE = "FR"
 COMPARISON_GROUP = "Comparison group"
 ESS19 = ESS19_TOTAL  # the ESS-19 pool, labelled as in the count table
+
+
+def weight_for(area: str) -> str:
+    """The weight of an estimate for ``area``: ``anweight`` for the ESS-19 pool, ``pspwght`` for a country."""
+    return POOLED_WEIGHT if area == ESS19 else COUNTRY_WEIGHT
 
 TAYLOR = "Taylor linearisation (psu, stratum)"
 # Fallbacks where design information is missing for a country (spec #2): standard
@@ -184,7 +191,7 @@ def prevalence_by_group(dataset: pd.DataFrame, group: str, area: str = "FR", wav
     """
     in_wave = dataset[dataset["wave"] == wave]
     frame = in_wave if area == ESS19 else in_wave[in_wave["cntry"] == area]
-    weight = POOLED_WEIGHT if area == ESS19 else COUNTRY_WEIGHT
+    weight = weight_for(area)
     values = frame[group]
     levels = values.cat.categories if isinstance(values.dtype, pd.CategoricalDtype) else sorted(values.dropna().unique())
     rows = [{"group": group, "level": level, "indicator": indicator, "area": area, "wave": wave,

@@ -21,7 +21,7 @@ import pandas as pd
 import statsmodels.api as sm
 from statsmodels.tools.sm_exceptions import SpecificationWarning
 
-from ess_access.estimate import COUNTRY_WEIGHT, ESS19, POOLED_WEIGHT, Z_95
+from ess_access.estimate import ESS19, Z_95, weight_for
 from ess_access.prepare import code_labels
 
 # Healthcare need (GLOSSARY.md): self-rated health and limitation in daily
@@ -61,12 +61,16 @@ class ModelSpec:
     @property
     def weight(self) -> str:
         """``anweight`` for the ESS-19 pool, ``pspwght`` within one country (spec #2)."""
-        return POOLED_WEIGHT if self.area == ESS19 else COUNTRY_WEIGHT
+        return weight_for(self.area)
+
+    @property
+    def wave_label(self) -> str:
+        return " + ".join(map(str, self.waves))
 
     @property
     def name(self) -> str:
         controls = "with Healthcare need" if self.healthcare_need else "without Healthcare need"
-        return f"{self.outcome}, {self.area}, {' + '.join(map(str, self.waves))}, {controls}"
+        return f"{self.outcome}, {self.area}, {self.wave_label}, {controls}"
 
 
 def model_frame(dataset: pd.DataFrame, spec: ModelSpec) -> pd.DataFrame:
@@ -75,7 +79,9 @@ def model_frame(dataset: pd.DataFrame, spec: ModelSpec) -> pd.DataFrame:
     Healthcare need is always required, even in a model that leaves it out, so
     that models with and without it compare the same respondents. The country-
     waves without income data (Estonia ESS7) are left out (decision 3 of the
-    facts note). ``cluster`` is the psu, made unique to its country and wave.
+    facts note). ``cluster`` is the psu, made unique to its country and wave;
+    no country-wave lacks it in ESS7 or ESS11, so a missing psu is an error, not
+    a fallback.
     """
     frame = dataset[dataset["wave"].isin(spec.waves) & ~dataset["income_not_available"]]
     if spec.area != ESS19:
@@ -83,6 +89,9 @@ def model_frame(dataset: pd.DataFrame, spec: ModelSpec) -> pd.DataFrame:
     frame = frame.assign(**{name: code_labels(frame[column], labels)
                             for name, (column, labels) in HEALTHCARE_NEED.items()})
     frame = frame.dropna(subset=[spec.outcome, *SOCIAL_POSITION, *HEALTHCARE_NEED, spec.weight])
+    if frame["psu"].isna().any():
+        raise ValueError(f"{spec.name}: some respondents have no psu, so the standard errors "
+                         "cannot be clustered")
     return frame.assign(cluster=frame["cntry"] + ":" + frame["wave"].astype(str) + ":"
                         + frame["psu"].astype(str))
 
@@ -143,7 +152,7 @@ class LogitModel:
         outcome = self.frame[self.spec.outcome].to_numpy() == 1
         separated = [bool(outcome[column == 1].all() or not outcome[column == 1].any())
                      for column in self.design.to_numpy().T]
-        return pd.Series([True, *(not s for s in separated)], index=self.result.params.index)
+        return pd.Series([True, *(not flag for flag in separated)], index=self.result.params.index)
 
     def odds_ratios(self) -> pd.DataFrame:
         """One row per term: odds ratio, 95 % CI and p-value, with the model and its sample.
@@ -156,9 +165,13 @@ class LogitModel:
         se = np.where(estimable, self.result.bse.to_numpy(), np.nan)
         return pd.DataFrame({
             "model": self.spec.name, "outcome": self.spec.outcome, "area": self.spec.area,
-            "waves": " + ".join(map(str, self.spec.waves)), "healthcare_need": self.spec.healthcare_need,
-            "term": self.result.params.index.str.replace("const", "intercept"), "odds_ratio": np.exp(params), "ci_low": np.exp(params - Z_95 * se),
-            "ci_high": np.exp(params + Z_95 * se), "p_value": np.where(estimable, self.result.pvalues.to_numpy(), np.nan), "estimable": estimable,
+            "waves": self.spec.wave_label, "healthcare_need": self.spec.healthcare_need,
+            "term": self.result.params.index.str.replace("const", "intercept"),
+            "odds_ratio": np.exp(params),
+            "ci_low": np.exp(params - Z_95 * se),
+            "ci_high": np.exp(params + Z_95 * se),
+            "p_value": np.where(estimable, self.result.pvalues.to_numpy(), np.nan),
+            "estimable": estimable,
             "n": self.n, "n_cases": self.n_cases, "clusters": self.clusters,
             "weight": self.spec.weight, "converged": bool(self.result.converged),
         }).reset_index(drop=True)
@@ -171,8 +184,8 @@ class LogitModel:
         if not self.spec.pooled_waves:
             raise ValueError("only the pooled model has a wave × income interaction")
         names = self.result.params.index
-        terms = [i for i, (name, ok) in enumerate(zip(names, self.estimable()))
-                 if ok and name.startswith(f"{INCOME}: ") and " × " in name]
+        terms = [i for i, (name, estimable) in enumerate(zip(names, self.estimable()))
+                 if estimable and name.startswith(f"{INCOME}: ") and " × " in name]
         restrictions = np.zeros((len(terms), len(names)))
         restrictions[range(len(terms)), terms] = 1.0
         test = self.result.wald_test(restrictions, scalar=True)
@@ -231,3 +244,12 @@ def fit(dataset: pd.DataFrame, spec: ModelSpec) -> LogitModel:
 def odds_ratio_table(models: list[LogitModel]) -> pd.DataFrame:
     """The odds ratios of every model, stacked: the full output, for the annexes."""
     return pd.concat([model.odds_ratios() for model in models], ignore_index=True)
+
+
+# The social-position terms reported in Part 3: income and education.
+KEY_VARIABLES = (INCOME, "education")
+
+
+def key_odds_ratios(odds_ratios: pd.DataFrame, variables: tuple[str, ...] = KEY_VARIABLES) -> pd.DataFrame:
+    """The rows of ``odds_ratios`` for the terms of ``variables`` (income and education by default)."""
+    return odds_ratios[odds_ratios["term"].str.startswith(tuple(f"{variable}: " for variable in variables))]
