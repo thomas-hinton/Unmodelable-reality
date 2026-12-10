@@ -10,7 +10,7 @@ dist/
 # Jupyter
 .ipynb_checkpoints/
 
-# ESS data: never commit raw or processed data (licence terms, size).
+# Project policy: raw and processed data must never be committed.
 # Only the README placeholders are tracked.
 data/raw/**
 !data/raw/README.md

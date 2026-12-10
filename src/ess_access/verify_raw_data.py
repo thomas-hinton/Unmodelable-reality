@@ -99,9 +99,12 @@ class SavFile:
     columns: list[str]
 
     def read(self, wanted: list[str] | tuple[str, ...]) -> pd.DataFrame:
-        """Read only the ``wanted`` columns that exist in the file."""
-        frame, _ = pyreadstat.read_sav(str(self.path), usecols=[c for c in wanted if c in self.columns],
-                                       apply_value_formats=False)
+        """Read every row of the ``wanted`` columns that exist in the file.
+
+        At least one column is always read, so that every row is decoded.
+        """
+        columns = [c for c in wanted if c in self.columns] or self.columns[:1]
+        frame, _ = pyreadstat.read_sav(str(self.path), usecols=columns, apply_value_formats=False)
         return frame
 
 
@@ -131,6 +134,22 @@ def open_single_sav(label: str, folder: Path, download: str) -> tuple[CheckResul
         return CheckResult(name, False, f"{path.name} cannot be read ({error})",
                            f"Download {download} again; the file may be corrupt"), None
     return CheckResult(name, True, path.name), SavFile(path, list(meta.column_names))
+
+
+def read_rows(readable: CheckResult, sav: SavFile, wanted: list[str] | tuple[str, ...],
+              download: str) -> tuple[pd.DataFrame | None, CheckResult]:
+    """Read the rows of an opened file.
+
+    A file whose variable list opens can still have rows that do not decode, for
+    instance after an interrupted download. That turns the "readable" check into a FAIL.
+    """
+    try:
+        return sav.read(wanted), readable
+    except Exception as error:  # pyreadstat raises several error types
+        return None, CheckResult(readable.name, False,
+                                 f"{sav.path.name}: rows cannot be read ({error}); "
+                                 "the download may be incomplete",
+                                 f"Download {download} again; the file is incomplete or corrupt")
 
 
 def missing_variables_result(name: str, missing: list[str], download: str,
@@ -206,24 +225,35 @@ def check_data_file(spec: RoundFiles, raw_dir: Path) -> tuple[list[CheckResult],
                                     spec.data_download)
     if sav is None:
         return [readable], None, None
-    frame = sav.read(["cntry", "idno", "essround", "edition"])
-    results = [
-        readable,
-        check_round_number(spec, frame),
-        check_edition(spec, frame),
-        check_countries(spec, frame),
-        check_variables(spec, sav.columns),
-    ]
+    frame, readable = read_rows(readable, sav, ["cntry", "idno", "essround", "edition"],
+                                spec.data_download)
+    results = [readable]
+    if frame is not None:
+        results += [
+            check_round_number(spec, frame),
+            check_edition(spec, frame),
+            check_countries(spec, frame),
+        ]
+    results.append(check_variables(spec, sav.columns))
     return results, sav, frame
 
 
 def respondent_keys(frame: pd.DataFrame) -> pd.DataFrame:
-    """The ESS-19 respondents' join keys (cntry, idno), normalised for comparison."""
+    """The ESS-19 respondents' join keys (cntry, idno), normalised for comparison.
+
+    A missing or non-numeric idno becomes NaN: see ``countries_with_invalid_ids``.
+    """
     keys = pd.DataFrame({
         "cntry": frame["cntry"].astype(str).str.strip(),
         "idno": pd.to_numeric(frame["idno"], errors="coerce"),
     })
     return keys[keys["cntry"].isin(ESS_19)]
+
+
+def countries_with_invalid_ids(keys: pd.DataFrame) -> list[str]:
+    """ESS-19 countries with a missing or non-numeric idno: such a respondent cannot be joined."""
+    invalid = set(keys.loc[keys["idno"].isna(), "cntry"])
+    return [c for c in ESS_19 if c in invalid]
 
 
 def countries_with_duplicates(keys: pd.DataFrame) -> list[str]:
@@ -232,7 +262,10 @@ def countries_with_duplicates(keys: pd.DataFrame) -> list[str]:
 
 
 def countries_not_joining(data_keys: pd.DataFrame, sddf_keys: pd.DataFrame) -> list[str]:
-    """ESS-19 countries where some respondents in the data have no row in the SDDF."""
+    """ESS-19 countries where some respondents in the data have no row in the SDDF.
+
+    Only meaningful once both inputs are free of invalid ids: pandas matches NaN keys.
+    """
     merged = data_keys.drop_duplicates().merge(sddf_keys.drop_duplicates(), how="left",
                                                on=list(JOIN_KEYS), indicator=True)
     unmatched = set(merged.loc[merged["_merge"] == "left_only", "cntry"])
@@ -245,6 +278,7 @@ def check_sddf(spec: RoundFiles, raw_dir: Path, data: pd.DataFrame | None) -> li
     readable, sav = open_single_sav(label, spec.folder(raw_dir, "sddf"), spec.sddf_download)
     if sav is None:
         return [readable]
+    rows, readable = read_rows(readable, sav, JOIN_KEYS, spec.sddf_download)
     results = [readable]
 
     name = f"{label}: has {', '.join(DESIGN_VARIABLES)} and join keys {', '.join(JOIN_KEYS)}"
@@ -254,12 +288,28 @@ def check_sddf(spec: RoundFiles, raw_dir: Path, data: pd.DataFrame | None) -> li
         return results
     results.append(CheckResult(name, True))
 
-    if data is None or not set(JOIN_KEYS) <= set(data.columns):
-        return results  # the data file problem is already reported
-    sddf_keys = respondent_keys(sav.read(JOIN_KEYS))
+    if rows is None or data is None or not set(JOIN_KEYS) <= set(data.columns):
+        return results  # the file problem is already reported
+    data_keys = respondent_keys(data)
+    sddf_keys = respondent_keys(rows)
     name = f"{label}: joins the data file on cntry + idno for the ESS-19"
+    invalid_in_data = countries_with_invalid_ids(data_keys)
+    invalid_in_sddf = countries_with_invalid_ids(sddf_keys)
+    if invalid_in_data or invalid_in_sddf:
+        where, fixes = [], []
+        if invalid_in_data:
+            where.append(f"in the {spec.label} data file: {', '.join(invalid_in_data)}")
+            fixes.append(spec.data_download)
+        if invalid_in_sddf:
+            where.append(f"in the SDDF: {', '.join(invalid_in_sddf)}")
+            fixes.append(spec.sddf_download)
+        results.append(CheckResult(name, False,
+                                   f"invalid idno (missing or not a number) {'; '.join(where)}",
+                                   f"Download {' and '.join(fixes)} again "
+                                   f"(invalid idno {'; '.join(where)})"))
+        return results
     duplicated = countries_with_duplicates(sddf_keys)
-    broken = countries_not_joining(respondent_keys(data), sddf_keys)
+    broken = countries_not_joining(data_keys, sddf_keys)
     if duplicated:
         results.append(CheckResult(name, False,
                                    f"several design rows for one respondent in: {', '.join(duplicated)}",

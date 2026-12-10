@@ -242,3 +242,73 @@ def test_ess7_sddf_with_duplicate_respondents_fails_naming_the_country(raw_dir, 
     assert len(fail_lines) == 1
     assert "ESS7 SDDF" in fail_lines[0]
     assert "FR" in fail_lines[0]
+
+
+def truncate(path):
+    """Simulate an interrupted download: the variable list survives, the rows do not."""
+    data = path.read_bytes()
+    path.write_bytes(data[: len(data) - 200])
+
+
+@pytest.mark.parametrize("relative_path, label, download", [
+    ("ess11/data/ESS11e04_2.sav", "ESS11 data", "ESS11 integrated file"),
+    ("ess7/sddf/ESS7SDDFe01_1.sav", "ESS7 SDDF", "ESS7 SDDF"),
+])
+def test_truncated_file_fails_with_a_fix_and_other_checks_still_run(
+        raw_dir, capsys, relative_path, label, download):
+    truncate(raw_dir / relative_path)
+
+    exit_code, out = run(raw_dir, capsys)
+
+    assert exit_code == 1
+    fail_lines = failing_checks(out)
+    assert len(fail_lines) == 1
+    assert label in fail_lines[0] and "rows cannot be read" in fail_lines[0]
+    to_fix = out.split("What to fix:")[1]
+    assert download in to_fix and "again" in to_fix
+    # The rest of the report is still produced.
+    assert "[PASS] ESS7 data: all ESS-19 countries present" in out
+    assert "[PASS] ESS11 data: required variables present" in out
+
+
+def with_bad_french_idno(frame, value):
+    """Replace the idno of the first French respondent by an invalid value."""
+    frame = frame.copy()
+    if isinstance(value, str):
+        frame["idno"] = frame["idno"].astype(str)
+    else:
+        frame["idno"] = frame["idno"].astype(float)
+    target = (frame["cntry"] == "FR") & (frame["idno"].astype(str).isin(["1", "1.0"]))
+    frame.loc[target, "idno"] = value
+    return frame
+
+
+@pytest.mark.parametrize("bad_in_data, bad_in_sddf", [
+    (True, True),    # two invalid ids must not "match" each other
+    (True, False),
+    (False, True),
+], ids=["both", "data-only", "sddf-only"])
+@pytest.mark.parametrize("invalid", [("invalid-A", "invalid-B"), (float("nan"), float("nan"))],
+                         ids=["non-numeric", "missing"])
+def test_invalid_respondent_ids_fail_the_sddf_join_naming_country_and_file(
+        raw_dir, capsys, bad_in_data, bad_in_sddf, invalid):
+    data_value, sddf_value = invalid
+    data = wave_frame(7, "2.3")
+    sddf = sddf_frame()
+    if bad_in_data:
+        data = with_bad_french_idno(data, data_value)
+    if bad_in_sddf:
+        sddf = with_bad_french_idno(sddf, sddf_value)
+    write_sav(data, raw_dir / "ess7" / "data" / "ESS7e02_3.sav")
+    write_sav(sddf, raw_dir / "ess7" / "sddf" / "ESS7SDDFe01_1.sav")
+
+    exit_code, out = run(raw_dir, capsys)
+
+    assert exit_code == 1
+    fail_lines = failing_checks(out)
+    assert len(fail_lines) == 1
+    line = fail_lines[0]
+    assert "ESS7 SDDF: joins the data file" in line
+    assert "invalid idno" in line and "FR" in line
+    assert ("in the ESS7 data file: FR" in line) == bad_in_data
+    assert ("in the SDDF: FR" in line) == bad_in_sddf
