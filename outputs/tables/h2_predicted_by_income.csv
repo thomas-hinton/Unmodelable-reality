@@ -1,0 +1,13 @@
+model,outcome,variable,level,estimate,ci_low,ci_high,n
+"waiting_barrier, ESS-19, 2023, with Healthcare need",waiting_barrier,income_quintile,Q1,16.1508,13.9186,18.3829,3968
+"waiting_barrier, ESS-19, 2023, with Healthcare need",waiting_barrier,income_quintile,Q2,17.244,15.2178,19.2701,5114
+"waiting_barrier, ESS-19, 2023, with Healthcare need",waiting_barrier,income_quintile,Q3,15.4254,13.7299,17.121,5532
+"waiting_barrier, ESS-19, 2023, with Healthcare need",waiting_barrier,income_quintile,Q4,15.763,14.1596,17.3665,5623
+"waiting_barrier, ESS-19, 2023, with Healthcare need",waiting_barrier,income_quintile,Q5,15.5318,13.6194,17.4442,4793
+"waiting_barrier, ESS-19, 2023, with Healthcare need",waiting_barrier,income_quintile,not declared,11.3325,9.6912,12.9738,4846
+"cost_barrier, ESS-19, 2023, with Healthcare need",cost_barrier,income_quintile,Q1,2.8484,1.9116,3.7851,3968
+"cost_barrier, ESS-19, 2023, with Healthcare need",cost_barrier,income_quintile,Q2,1.8842,1.2649,2.5035,5114
+"cost_barrier, ESS-19, 2023, with Healthcare need",cost_barrier,income_quintile,Q3,1.4266,0.9316,1.9216,5532
+"cost_barrier, ESS-19, 2023, with Healthcare need",cost_barrier,income_quintile,Q4,0.8438,0.4757,1.2119,5623
+"cost_barrier, ESS-19, 2023, with Healthcare need",cost_barrier,income_quintile,Q5,0.6255,0.2871,0.9638,4793
+"cost_barrier, ESS-19, 2023, with Healthcare need",cost_barrier,income_quintile,not declared,0.6469,0.2327,1.0611,4846

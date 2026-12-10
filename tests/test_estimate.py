@@ -8,7 +8,7 @@ answers worked out by hand.
 import pandas as pd
 import pytest
 
-from ess_access.estimate import composition, h1_verdict, prevalence
+from ess_access.estimate import composition, h1_verdict, h2_verdict, prevalence, prevalence_by_group
 from ess_access.verify_raw_data import ESS_19
 
 BARRIERS = ["cost_barrier", "waiting_barrier", "geographic_barrier", "supply_barrier"]
@@ -198,3 +198,65 @@ def test_h1_verdict_carries_the_figures_behind_it():
     assert result.cost_fell and result.waiting_rose
     assert "10.0 % [9.0, 11.0]" in str(result)
     assert "8.0 % [7.0, 9.0]" in str(result)
+
+
+def odds_ratios_of(odds_ratio, ci_low, ci_high, model="waiting_barrier, ESS-19, 2023"):
+    """An odds-ratio table holding the income terms of one model, Q5 set to the given figures."""
+    terms = {"income_quintile: Q2": (0.9, 0.8, 1.0), "income_quintile: Q5": (odds_ratio, ci_low, ci_high)}
+    return pd.DataFrame([{"model": model, "area": "ESS-19", "outcome": "waiting_barrier", "term": term,
+                          "odds_ratio": estimate, "ci_low": low, "ci_high": high, "n": 30000}
+                         for term, (estimate, low, high) in terms.items()])
+
+
+@pytest.mark.parametrize("q5, verdict", [
+    # The top quintile is less often held back by waiting, CI below 1: the gradient persists.
+    ((0.70, 0.60, 0.82), "confirmed"),
+    # Below 1 but the CI includes 1: flat.
+    ((0.90, 0.78, 1.04), "refuted"),
+    # Above 1 but the CI includes 1: flat too.
+    ((1.10, 0.95, 1.27), "refuted"),
+    # The better-off are more affected, CI above 1: a separate, notable finding.
+    ((1.30, 1.12, 1.51), "inverse gradient"),
+])
+def test_h2_verdict_follows_the_pre_registered_criterion(q5, verdict):
+    assert h2_verdict(odds_ratios_of(*q5), "waiting_barrier, ESS-19, 2023").verdict == verdict
+
+
+def test_h2_verdict_carries_the_odds_ratio_behind_it():
+    result = h2_verdict(odds_ratios_of(0.7, 0.6, 0.82), "waiting_barrier, ESS-19, 2023")
+    assert result.odds_ratio == pytest.approx(0.7)
+    assert (result.ci_low, result.ci_high) == pytest.approx((0.6, 0.82))
+    assert "0.70 [0.60, 0.82]" in str(result)
+
+
+def test_prevalence_by_group_is_weighted_within_each_income_quintile_of_france_2023():
+    rows = [
+        # Q1: one of two respondents has the Waiting barrier, but weighs 3: 3 / (3 + 1) = 75 %.
+        {**person("FR", 2023, unmet=1, barriers=["waiting_barrier"], weight=3.0), "income_quintile": "Q1"},
+        {**person("FR", 2023, unmet=0), "income_quintile": "Q1"},
+        # Not declared: kept as its own group, one of four (25 %).
+        {**person("FR", 2023, unmet=1, barriers=["cost_barrier"]), "income_quintile": "not declared"},
+        *[{**person("FR", 2023, unmet=0), "income_quintile": "not declared"} for _ in range(3)],
+        # Another wave and another country: left out.
+        {**person("FR", 2014, unmet=1, barriers=["waiting_barrier"]), "income_quintile": "Q1"},
+        {**person("DE", 2023, unmet=1, barriers=["waiting_barrier"]), "income_quintile": "Q1"},
+    ]
+    data = dataset(rows)
+    data["income_quintile"] = pd.Categorical(data["income_quintile"],
+                                             ["Q1", "Q2", "Q3", "Q4", "Q5", "not declared", "not available"])
+    table = prevalence_by_group(data, "income_quintile", area="FR", wave=2023)
+
+    def cell(indicator, level):
+        found = table[(table["indicator"] == indicator) & (table["level"] == level)]
+        assert len(found) == 1
+        return found.iloc[0]
+
+    assert cell("waiting_barrier", "Q1")["estimate"] == pytest.approx(75.0)
+    assert cell("waiting_barrier", "Q1")["n"] == 2
+    assert cell("cost_barrier", "not declared")["estimate"] == pytest.approx(25.0)
+    assert cell("waiting_barrier", "not declared")["estimate"] == pytest.approx(0.0)
+    assert cell("cost_barrier", "not declared")["n"] == 4
+    # Only the groups with respondents, in their category order.
+    assert list(table["level"].unique()) == ["Q1", "not declared"]
+    assert set(table["group"]) == {"income_quintile"}
+    assert set(table["weight"]) == {"pspwght"}

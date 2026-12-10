@@ -14,7 +14,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from ess_access.estimate import AFTER, BEFORE, COMPARISON_GROUP, ESS19, FRANCE
+from ess_access.estimate import AFTER, BEFORE, COMPARISON_GROUP, ESS19, FRANCE, GRADIENT_BARRIERS
 
 # Display names, in the vocabulary of GLOSSARY.md.
 LABELS = {
@@ -52,11 +52,12 @@ STACK_STYLE = {  # (fill grey level, hatch)
 WAVE_STYLE = {BEFORE: ("1.0", "///"), AFTER: ("0.3", "")}  # (fill grey level, hatch)
 
 EDITIONS = "ESS7 ed. 2.3, ESS11 ed. 4.2"
+ESS11_EDITION = "ESS11 ed. 4.2"
 
 
-def source_line(weighting: str, n: int, base: str) -> str:
+def source_line(weighting: str, n: int, base: str, editions: str = EDITIONS) -> str:
     """The source line printed under a figure, in the report convention."""
-    return f"Source: {EDITIONS}, weighted ({weighting}), N = {n:,} {base}."
+    return f"Source: {editions}, weighted ({weighting}), N = {n:,} {base}."
 
 
 def composition_source(composition: pd.DataFrame) -> str:
@@ -74,6 +75,19 @@ def prevalence_by_country_source(prevalence: pd.DataFrame,
     pool = prevalence[(prevalence["area"] == ESS19) & (prevalence["indicator"] == indicator)]
     return source_line("pspwght within each country; anweight for the ESS-19", int(pool["n"].sum()),
                        "respondents in the ESS-19, both waves")
+
+
+def social_gradient_source(by_group: pd.DataFrame) -> str:
+    """Source line of Figure 3: N = the respondents of France 2023 whose Barriers are known."""
+    income = by_group[(by_group["group"] == "income_quintile") & (by_group["indicator"] == "waiting_barrier")]
+    return source_line("pspwght", int(income["n"].sum()),
+                       "respondents in France, 2023, whose Barriers are known", ESS11_EDITION)
+
+
+def average_predictions_source(n: int) -> str:
+    """Source line of Figure 6: N = the respondents of the ESS-19 2023 models."""
+    return source_line("anweight", n, "respondents in the ESS-19, 2023 (complete cases of the models)",
+                       ESS11_EDITION)
 
 
 def _style(ax: plt.Axes) -> None:
@@ -151,3 +165,79 @@ def save(fig: plt.Figure, path: Path, source: str) -> None:
     fig.savefig(path, dpi=300)
     path.with_suffix(".source.md").write_text(source + "\n", encoding="utf-8")
     plt.close(fig)
+
+
+BARRIER_STYLE = {"cost_barrier": ("0.15", "", "s"), "waiting_barrier": ("1.0", "///", "o")}  # fill, hatch, marker
+GROUP_TITLES = {"income_quintile": "Income quintile (national deciles)", "education": "Education"}
+
+
+def social_gradient_figure(by_group: pd.DataFrame) -> plt.Figure:
+    """Figure 3: Cost and Waiting barrier Prevalence by income quintile and education, with 95 % CIs.
+
+    One panel per group (from ``prevalence_by_group``); each level is labelled
+    with its unweighted n. Income "not declared" is shown as a level of its own.
+    A Prevalence of exactly 0 is marked "0"; CIs are drawn from 0 at the lowest.
+    """
+    groups = list(dict.fromkeys(by_group["group"]))
+    sizes = [by_group[by_group["group"] == group]["level"].nunique() for group in groups]
+    fig, axes = plt.subplots(1, len(groups), figsize=(7, 3.4), sharey=True,
+                             gridspec_kw={"width_ratios": sizes}, squeeze=False)
+    width = 0.38
+    for ax, group in zip(axes[0], groups):
+        rows = by_group[by_group["group"] == group]
+        levels = list(dict.fromkeys(rows["level"]))
+        for offset, barrier in zip((-width / 2, width / 2), GRADIENT_BARRIERS):
+            cells = rows[rows["indicator"] == barrier].set_index("level").loc[levels]
+            grey, hatch, _ = BARRIER_STYLE[barrier]
+            positions = [i + offset for i in range(len(levels))]
+            ax.bar(positions, cells["estimate"], width=width, color=grey, hatch=hatch, edgecolor="black",
+                   linewidth=0.6, label=LABELS[barrier])
+            # The symmetric Taylor CI of a very small share can dip below 0: drawn from 0.
+            ax.errorbar(positions, cells["estimate"],
+                        yerr=[cells["estimate"] - cells["ci_low"].clip(lower=0),
+                              cells["ci_high"] - cells["estimate"]],
+                        fmt="none", ecolor="black", elinewidth=0.8, capsize=2)
+            for position, estimate in zip(positions, cells["estimate"]):
+                if estimate == 0:  # an empty bar would read as missing data
+                    ax.annotate("0", (position, 0), xytext=(0, 2), textcoords="offset points",
+                                ha="center", va="bottom", fontsize=7)
+        n = rows[rows["indicator"] == GRADIENT_BARRIERS[0]].set_index("level")["n"]
+        ax.set_xticks(range(len(levels)), [f"{level}\n(n = {n[level]:,})".replace("not declared", "not\ndeclared")
+                                           for level in levels], fontsize=7)
+        ax.set_title(GROUP_TITLES.get(group, group), fontsize=9)
+        _style(ax)
+    axes[0][0].set_ylabel("% of the population (95 % CI)")
+    axes[0][0].legend(loc="upper right", frameon=False, fontsize=8)
+    fig.tight_layout()
+    return fig
+
+
+def average_predictions_figure(predictions: pd.DataFrame) -> plt.Figure:
+    """Figure 6: predicted Cost and Waiting barrier Prevalence by income quintile, ESS-19 2023.
+
+    ``predictions`` stacks ``LogitModel.average_predictions`` of both models,
+    with an ``outcome`` column; the other predictors keep their observed values.
+    The quintiles are joined by a line; income "not declared", which has no
+    rank, stands apart.
+    """
+    fig, ax = plt.subplots(figsize=(6, 3.2))
+    for shift, barrier in zip((-0.08, 0.08), GRADIENT_BARRIERS):
+        rows = predictions[predictions["outcome"] == barrier].reset_index(drop=True)
+        levels = list(rows["level"])
+        _, _, marker = BARRIER_STYLE[barrier]
+        ranked = rows["level"].str.fullmatch(r"Q\d")
+        style = {"fmt": marker, "color": "black", "capsize": 2, "elinewidth": 0.8,
+                 "markerfacecolor": "black" if barrier == "cost_barrier" else "white"}
+        for part, line in ((rows[ranked], "-" if barrier == "cost_barrier" else "--"), (rows[~ranked], "none")):
+            ax.errorbar(part.index + shift, part["estimate"],
+                        yerr=[part["estimate"] - part["ci_low"].clip(lower=0), part["ci_high"] - part["estimate"]],
+                        linestyle=line, label=LABELS[barrier] if line != "none" else None, **style)
+    ax.axvline(ranked.sum() - 0.5, color="black", linewidth=0.6, linestyle=":")
+    ax.set_xticks(range(len(levels)), levels, fontsize=8)
+    ax.set_xlabel("Income quintile (everyone set to the quintile, other predictors as observed)")
+    ax.set_ylabel("Predicted % of the population\n(95 % CI)")
+    ax.set_ylim(bottom=0)
+    ax.legend(frameon=False, fontsize=8)
+    _style(ax)
+    fig.tight_layout()
+    return fig

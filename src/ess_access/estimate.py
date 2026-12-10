@@ -1,4 +1,4 @@
-"""Estimation: from the analysis dataset to tidy tables of Prevalence and Composition.
+"""Estimation: from the analysis dataset to tidy tables of Prevalence and Composition, and the verdicts.
 
 Every estimate is weighted and comes with its 95 % confidence interval and its
 unweighted n. The rules are those of spec #2 and issue #8; the vocabulary
@@ -43,6 +43,8 @@ COMPOSITION = Measure("Composition", COMPOSITION_UNIT, REASONS, among_unmet=True
 # Weights (spec #2): pspwght within one country, anweight for pooled estimates.
 COUNTRY_WEIGHT, POOLED_WEIGHT = "pspwght", "anweight"
 
+
+
 TABLE_COLUMNS = ("measure", "unit", "indicator", "area", "wave", "estimate", "se", "ci_low", "ci_high",
                  "n", "n_cases", "weight", "variance_method", "design_fallback")
 
@@ -50,6 +52,11 @@ TABLE_COLUMNS = ("measure", "unit", "indicator", "area", "wave", "estimate", "se
 FRANCE = "FR"
 COMPARISON_GROUP = "Comparison group"
 ESS19 = ESS19_TOTAL  # the ESS-19 pool, labelled as in the count table
+
+
+def weight_for(area: str) -> str:
+    """The weight of an estimate for ``area``: ``anweight`` for the ESS-19 pool, ``pspwght`` for a country."""
+    return POOLED_WEIGHT if area == ESS19 else COUNTRY_WEIGHT
 
 TAYLOR = "Taylor linearisation (psu, stratum)"
 # Fallbacks where design information is missing for a country (spec #2): standard
@@ -88,9 +95,16 @@ def _share(y: pd.Series, in_base: pd.Series, weight: pd.Series, psu: pd.Series,
     return 100 * share, 100 * se, 100 * low, 100 * high
 
 
-def _estimate(frame: pd.DataFrame, indicator: str, weight: str, among_unmet: bool) -> dict:
-    """Estimate of ``indicator`` among everyone, or only among people with an Unmet healthcare need."""
+def _estimate(frame: pd.DataFrame, indicator: str, weight: str, among_unmet: bool,
+              domain: pd.Series | None = None) -> dict:
+    """Estimate of ``indicator`` among everyone, or only among people with an Unmet healthcare need.
+
+    ``domain`` restricts the base further (a social group, say); it is still
+    estimated as a domain of the whole ``frame``.
+    """
     in_base = frame[indicator].notna()
+    if domain is not None:
+        in_base &= domain
     if among_unmet:
         in_base &= frame["unmet_healthcare_need"] == 1
     if not frame["design_info_missing"].any():
@@ -160,6 +174,32 @@ def composition(dataset: pd.DataFrame) -> pd.DataFrame:
     return _table(dataset, COMPOSITION)
 
 
+# The social gradient of the Barriers described in Figure 3 (spec #2, user story 40).
+GRADIENT_BARRIERS = ("cost_barrier", "waiting_barrier")
+GROUP_COLUMNS = ("group", "level", "indicator", "area", "wave", "estimate", "se", "ci_low", "ci_high",
+                 "n", "n_cases", "weight", "variance_method", "design_fallback")
+
+
+def prevalence_by_group(dataset: pd.DataFrame, group: str, area: str = "FR", wave: int = 2023,
+                        indicators: tuple[str, ...] = GRADIENT_BARRIERS) -> pd.DataFrame:
+    """Weighted Prevalence of ``indicators`` in each level of ``group`` (e.g. "income_quintile").
+
+    For one country (``pspwght``) or the ESS-19 pool (``anweight``) in one wave.
+    Each level is a domain of the whole country-wave sample, so its 95 % CI
+    keeps every psu. One row per level that has respondents, in category order,
+    and indicator; income "not declared" is a level like the others.
+    """
+    in_wave = dataset[dataset["wave"] == wave]
+    frame = in_wave if area == ESS19 else in_wave[in_wave["cntry"] == area]
+    weight = weight_for(area)
+    values = frame[group]
+    levels = values.cat.categories if isinstance(values.dtype, pd.CategoricalDtype) else sorted(values.dropna().unique())
+    rows = [{"group": group, "level": level, "indicator": indicator, "area": area, "wave": wave,
+             **_estimate(frame, indicator, weight, among_unmet=False, domain=values == level)}
+            for level in levels if (values == level).any() for indicator in indicators]
+    return pd.DataFrame(rows, columns=list(GROUP_COLUMNS))
+
+
 # The two waves compared, and the pre-registered H1 criterion (spec #2, user story 37).
 BEFORE, AFTER = 2014, 2023
 
@@ -214,3 +254,50 @@ def h1_verdict(prevalence_table: pd.DataFrame, area: str) -> H1Verdict:
                else "nuanced" if cost_fell or waiting_rose
                else "refuted")
     return H1Verdict(area, verdict, bool(cost_fell), bool(waiting_rose), figures)
+
+
+# The pre-registered H2 criterion (spec #2, user story 38): the odds ratio of the
+# top vs the bottom income quintile, Q1 being the reference of every model.
+TOP_VS_BOTTOM_INCOME = "income_quintile: Q5"
+
+
+@dataclass(frozen=True)
+class H2Verdict:
+    """The H2 verdict for one model, with the odds ratio behind it.
+
+    H2 is "confirmed" if the odds ratio of the top vs the bottom income quintile
+    is below 1 with a 95 % CI excluding 1; "refuted" if the CI includes 1 (a flat
+    gradient). An odds ratio above 1 with a CI excluding 1 (the better-off more
+    affected) is an "inverse gradient": a separate, notable finding, neither
+    confirmed nor refuted.
+    """
+
+    model: str
+    verdict: str
+    odds_ratio: float
+    ci_low: float
+    ci_high: float
+    n: int
+
+    def __str__(self) -> str:
+        return (f"H2, {self.model}: {self.verdict}\n"
+                f"  Odds ratio, top vs bottom income quintile (Q5 vs Q1): "
+                f"{self.odds_ratio:.2f} [{self.ci_low:.2f}, {self.ci_high:.2f}] (95 % CI, n = {self.n:,})")
+
+    def to_frame(self) -> pd.DataFrame:
+        return pd.DataFrame([{"model": self.model, "verdict": self.verdict, "term": TOP_VS_BOTTOM_INCOME,
+                              "odds_ratio": self.odds_ratio, "ci_low": self.ci_low,
+                              "ci_high": self.ci_high, "n": self.n}])
+
+
+def h2_verdict(odds_ratios: pd.DataFrame, model: str) -> H2Verdict:
+    """Apply the pre-registered H2 criterion to ``model`` in an odds-ratio table."""
+    found = odds_ratios[(odds_ratios["model"] == model) & (odds_ratios["term"] == TOP_VS_BOTTOM_INCOME)]
+    if len(found) != 1:
+        raise ValueError(f"the odds-ratio table lacks {TOP_VS_BOTTOM_INCOME} for the model {model!r}")
+    q5 = found.iloc[0]
+    verdict = ("confirmed" if q5["ci_high"] < 1
+               else "inverse gradient" if q5["ci_low"] > 1
+               else "refuted")
+    return H2Verdict(model, verdict, float(q5["odds_ratio"]), float(q5["ci_low"]), float(q5["ci_high"]),
+                     int(q5["n"]))

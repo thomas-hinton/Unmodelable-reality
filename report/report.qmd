@@ -92,6 +92,36 @@ Unmet healthcare need rose in most ESS-19 countries between 2014 and 2023, but n
 
 *Comment on @fig-prevalence to be written in #17.*
 
+::: {#fig-social-gradient}
+
+![](../outputs/figures/fig3_social_gradient_france_2023.png){width=85%}
+
+{{< include ../outputs/figures/fig3_social_gradient_france_2023.source.md >}}
+
+In France in 2023, the Cost barrier falls with income, but the Waiting barrier does not, and it rises with education
+
+:::
+
+The H2 models are weighted logistic regressions with standard errors clustered
+by PSU (`statsmodels`): `samplics` has no logistic regression, so this is the
+practical equivalent of Taylor linearisation.
+
+**Healthcare need as a test variable.** On the ESS-19 in 2023, the top income
+quintile is less often held back by waiting than the bottom one when
+Healthcare need is left out (odds ratio 0.77, 95 % CI [0.61, 0.97]), but not
+once self-rated health and limitation in daily activities are held constant
+(0.95 [0.75, 1.20]): following @lazarsfeld1958, the relation vanishes when the
+test variable is introduced. Cross-sectional data cannot tell whether
+Healthcare need is antecedent (poor health lowers income, and the gradient is
+explained away) or intervening (low income damages health, and the gradient
+acts through it). Either way, among people with the same Healthcare need,
+waiting does not pick the poor, whereas the Cost barrier keeps a steep income
+gradient (0.21 [0.11, 0.41]).
+
+*Comment on @fig-social-gradient and the H2 verdict to be written in #17,
+from `outputs/tables/h2_verdict.csv` and `h2_key_odds_ratios.csv` (Figure 6,
+`fig6_predicted_barriers_by_income.png`, is exported if the page budget allows it).*
+
 # Discussion and conclusion
 
 *Placeholder, about 1.5 pages: to be written in #17.* Ideal types
@@ -121,7 +151,8 @@ Unmet healthcare need rose in most ESS-19 countries between 2014 and 2023, but n
 
 ## D. Full regression output {.unnumbered}
 
-*Placeholder.*
+*Placeholder: from `outputs/tables/h2_odds_ratios.csv` (every H2 model, every
+term) and `h2_interaction_tests.csv`.*
 
 ## E. Robustness results {.unnumbered}
 
