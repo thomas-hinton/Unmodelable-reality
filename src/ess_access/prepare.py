@@ -76,7 +76,7 @@ DESIGN = (*DESIGN_VARIABLES, "design_info_missing")
 MODE = ("collection_mode", "mode_changed", "video_interview")
 
 # Social position derived from the covariates (docs/ess-data-facts.md, points 7 to 9).
-SOCIAL_POSITION = ("income_quintile", "education", "area", "age_group", "gender",
+SOCIAL_POSITION = ("income_quintile", "subjective_income", "education", "area", "age_group", "gender",
                    "main_activity", "born_in_country")
 
 # The columns of the analysis dataset, in order.
@@ -233,6 +233,12 @@ INCOME_NOT_DECLARED = "not declared"
 INCOME_NOT_AVAILABLE = "not available"
 INCOME_QUINTILES = ("Q1", "Q2", "Q3", "Q4", "Q5", INCOME_NOT_DECLARED, INCOME_NOT_AVAILABLE)
 
+# hincfel -> feeling about household income, for the income robustness check (issue #13):
+# far less non-response than hinctnta, and present for Estonia 2014. The bottom
+# category comes first, as the reference of the models (as Q1 is for the quintiles).
+SUBJECTIVE_INCOME = {4: "very difficult", 3: "difficult", 2: "coping", 1: "living comfortably"}
+SUBJECTIVE_INCOME_LEVELS = (*SUBJECTIVE_INCOME.values(), INCOME_NOT_DECLARED)
+
 
 # eisced -> three education levels (point 9): below upper secondary, upper secondary
 # and post-secondary non-tertiary, tertiary. 0 and 55 are already missing.
@@ -277,11 +283,15 @@ def add_social_position(frame: pd.DataFrame) -> pd.DataFrame:
     A respondent without a decile is kept, in "not declared", because income
     non-response is socially patterned; in the country-waves where the ESS gives
     no income at all (``income_not_available``), the category is "not available".
+    ``subjective_income`` labels ``hincfel`` (feeling about household income), with
+    its own "not declared"; it has no country-wave gap.
     """
     quintile = ("Q" + ((frame["hinctnta"] + 1) // 2).astype("Int64").astype(str)).where(
         frame["hinctnta"].notna(), INCOME_NOT_DECLARED)
     quintile = quintile.where(~frame["income_not_available"], INCOME_NOT_AVAILABLE)
     frame["income_quintile"] = as_categories(quintile, INCOME_QUINTILES)
+    frame["subjective_income"] = as_categories(
+        frame["hincfel"].map(SUBJECTIVE_INCOME).fillna(INCOME_NOT_DECLARED), SUBJECTIVE_INCOME_LEVELS)
     frame["education"] = code_labels(frame["eisced"], EDUCATION_LEVELS, ordered=True)
     frame["area"] = code_labels(frame["domicil"], AREAS)
     frame["age_group"] = pd.cut(frame["agea"], AGE_GROUP_BOUNDS, right=False, labels=list(AGE_GROUPS),

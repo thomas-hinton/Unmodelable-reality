@@ -1,0 +1,25 @@
+measure,unit,indicator,area,wave,estimate,se,ci_low,ci_high,n,n_cases,weight,variance_method,design_fallback
+Prevalence,% of the population,cost_barrier,FR,2014,4.463,0.564,3.35,5.576,1905,80,pspwght,"Taylor linearisation (psu, stratum)",False
+Prevalence,% of the population,cost_barrier,Comparison group,2014,1.34,0.075,1.193,1.486,34304,473,pspwght,"mean of the country estimates, independent samples",False
+Prevalence,% of the population,waiting_barrier,FR,2014,9.042,0.889,7.288,10.797,1905,162,pspwght,"Taylor linearisation (psu, stratum)",False
+Prevalence,% of the population,waiting_barrier,Comparison group,2014,7.771,0.166,7.446,8.097,34304,2764,pspwght,"mean of the country estimates, independent samples",False
+Prevalence,% of the population,cost_barrier,FR,2023,1.163,0.275,0.621,1.704,1768,19,pspwght,"Taylor linearisation (psu, stratum)",False
+Prevalence,% of the population,cost_barrier,Comparison group,2023,1.326,0.082,1.166,1.486,28643,351,pspwght,"mean of the country estimates, independent samples",False
+Prevalence,% of the population,waiting_barrier,FR,2023,14.523,0.997,12.56,16.485,1768,266,pspwght,"Taylor linearisation (psu, stratum)",False
+Prevalence,% of the population,waiting_barrier,Comparison group,2023,12.441,0.231,11.988,12.894,28643,3519,pspwght,"mean of the country estimates, independent samples",False
+Prevalence,% of the population,cost_barrier,"ESS-19 without France, pooled",2014,1.276,0.095,1.09,1.462,34304,473,anweight,"Taylor linearisation (psu, stratum)",False
+Prevalence,% of the population,waiting_barrier,"ESS-19 without France, pooled",2014,9.175,0.28,8.625,9.725,34304,2764,anweight,"Taylor linearisation (psu, stratum)",False
+Prevalence,% of the population,cost_barrier,"ESS-19 without France, pooled",2023,1.357,0.122,1.117,1.597,28643,351,anweight,"Taylor linearisation (psu, stratum)",False
+Prevalence,% of the population,waiting_barrier,"ESS-19 without France, pooled",2023,15.159,0.436,14.304,16.013,28643,3519,anweight,"Taylor linearisation (psu, stratum)",False
+Composition,% of people with an Unmet healthcare need,cost_barrier,FR,2014,24.017,2.742,18.608,29.425,345,80,pspwght,"Taylor linearisation (psu, stratum)",False
+Composition,% of people with an Unmet healthcare need,cost_barrier,Comparison group,2014,12.516,0.678,11.188,13.845,4191,473,pspwght,"mean of the country estimates, independent samples",False
+Composition,% of people with an Unmet healthcare need,waiting_barrier,FR,2014,48.659,3.515,41.726,55.592,345,162,pspwght,"Taylor linearisation (psu, stratum)",False
+Composition,% of people with an Unmet healthcare need,waiting_barrier,Comparison group,2014,61.311,0.965,59.419,63.202,4191,2764,pspwght,"mean of the country estimates, independent samples",False
+Composition,% of people with an Unmet healthcare need,cost_barrier,FR,2023,6.122,1.425,3.319,8.926,339,19,pspwght,"Taylor linearisation (psu, stratum)",False
+Composition,% of people with an Unmet healthcare need,cost_barrier,Comparison group,2023,8.629,0.514,7.621,9.638,4621,351,pspwght,"mean of the country estimates, independent samples",False
+Composition,% of people with an Unmet healthcare need,waiting_barrier,FR,2023,76.463,2.658,71.232,81.694,339,266,pspwght,"Taylor linearisation (psu, stratum)",False
+Composition,% of people with an Unmet healthcare need,waiting_barrier,Comparison group,2023,73.624,0.783,72.089,75.159,4621,3519,pspwght,"mean of the country estimates, independent samples",False
+Composition,% of people with an Unmet healthcare need,cost_barrier,"ESS-19 without France, pooled",2014,9.178,0.673,7.86,10.496,4191,473,anweight,"Taylor linearisation (psu, stratum)",False
+Composition,% of people with an Unmet healthcare need,waiting_barrier,"ESS-19 without France, pooled",2014,65.987,1.203,63.629,68.346,4191,2764,anweight,"Taylor linearisation (psu, stratum)",False
+Composition,% of people with an Unmet healthcare need,cost_barrier,"ESS-19 without France, pooled",2023,7.067,0.606,5.879,8.254,4621,351,anweight,"Taylor linearisation (psu, stratum)",False
+Composition,% of people with an Unmet healthcare need,waiting_barrier,"ESS-19 without France, pooled",2023,78.955,0.944,77.105,80.805,4621,3519,anweight,"Taylor linearisation (psu, stratum)",False

@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 
 from ess_access.models import H3_PREDICTORS, ModelSpec, design_matrix, fit, key_odds_ratios, model_frame
-from ess_access.prepare import AGE_GROUPS, INCOME_QUINTILES
+from ess_access.prepare import AGE_GROUPS, INCOME_QUINTILES, SUBJECTIVE_INCOME_LEVELS
 
 CATEGORIES = {
     "income_quintile": INCOME_QUINTILES,
@@ -192,3 +192,17 @@ def test_the_h3_model_controls_for_healthcare_need_income_age_and_country_only()
     assert {"income_quintile: Q5", "self-rated health: good", "country: FR"} <= set(columns)
     assert not any(c.startswith(("education", "gender")) for c in columns)
     assert spec.name != ModelSpec("geographic_barrier", "ESS-19").name
+
+
+def test_a_robustness_model_on_the_feeling_about_income_has_very_difficult_as_reference_and_its_own_name():
+    feelings = ("very difficult", "coping", "living comfortably", "not declared")
+    rows = [{**row, "subjective_income": feelings[i % 4]} for i, row in enumerate(mixed_sample())]
+    data = dataset(rows)
+    data["subjective_income"] = pd.Categorical(data["subjective_income"], list(SUBJECTIVE_INCOME_LEVELS))
+    predictors = ("subjective_income", "education", "age_group", "gender", "area")
+    spec = ModelSpec("waiting_barrier", "ESS-19", predictors=predictors, label="income: feeling about income")
+    columns = design_matrix(model_frame(data, spec), spec).columns
+    assert {"subjective_income: living comfortably", "subjective_income: not declared"} <= set(columns)
+    assert "subjective_income: very difficult" not in columns
+    assert not any(c.startswith("income_quintile") for c in columns)
+    assert spec.name == "waiting_barrier, ESS-19, 2023, with Healthcare need, income: feeling about income"

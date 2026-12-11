@@ -187,7 +187,12 @@ country Compositions with their CIs and unweighted n, `h4_country_composition.cs
 
 ## E. Robustness results {.unnumbered}
 
-*Placeholder.*
+*Placeholder: from `outputs/tables/robustness.csv` (each of the five
+robustness checks × each hypothesis it touches: main verdict, check verdict,
+same or not, and the figures of both) and `robustness_benchmark.csv` (France,
+the Comparison group and the population-weighted benchmark, check 5). The
+final synthesis of H1 to H4 is the last cell of
+`notebooks/04_robustness_and_synthesis.ipynb`.*
 
 ## F. Data-collection mode by country {.unnumbered}
 

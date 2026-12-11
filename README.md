@@ -135,11 +135,12 @@ uv run jupyter lab                                                   # then "Res
 uv run jupyter nbconvert --to notebook --execute --inplace notebooks/01_preparation.ipynb
 ```
 
-Run notebook 01 first: notebooks 02 and 03 read the analysis dataset it writes.
+Run notebook 01 first: notebooks 02, 03 and 04 read the analysis dataset it writes. Running the four in order ("Restart & Run All" in each, or `nbconvert` as above) rebuilds every table and figure from the raw data, with no manual step.
 
 - `notebooks/01_preparation.ipynb`: builds the analysis dataset with `ess_access.prepare` and writes it to `data/processed/analysis_dataset.parquet`; checks the respondents per country and wave against DDR7 and CDR11; exports the unweighted counts by country, wave and Barrier to `outputs/tables/unweighted_counts_unmet_healthcare_need_barriers.csv`.
 - `notebooks/02_descriptive_analysis.ipynb`: runs `ess_access.estimate` (about a minute): weighted Prevalence and Composition by country and wave, for France, the Comparison group and the ESS-19, each with its 95 % CI and unweighted n; prints the H1 verdicts for France and the ESS-19 with the figures behind them; gives the descriptive social gradient of France in 2023 (Cost and Waiting barrier Prevalence by income quintile and by education); exports Figure 2 (Barrier Composition), Figure 3 (the social gradient of France 2023) and Figure 5 (Unmet healthcare need Prevalence by country) to `outputs/figures/`, and `prevalence.csv`, `composition.csv`, `social_gradient_france_2023.csv` and `h1_verdict.csv` to `outputs/tables/`.
 - `notebooks/03_analyses.ipynb`: runs `ess_access.models` (a few seconds), and `ess_access.estimate` for H3 and H4: the H2 logistic regressions of the Waiting and Cost barriers, 2023, on the ESS-19 and France; prints the H2 verdict with the odds ratio behind it; the pooled 2014 + 2023 models with the wave × income interaction; the Lazarsfeld elaboration (income → Unmet healthcare need and → Waiting barrier, with and without Healthcare need), with a written reading; exports Figure 6 (predicted Prevalence by income quintile) to `outputs/figures/`, and `h2_odds_ratios.csv` (full output, for the annexes), `h2_key_odds_ratios.csv` (income and education, for Part 3), `h2_verdict.csv`, `h2_interaction_tests.csv` and `h2_predicted_by_income.csv` to `outputs/tables/`. Then H3: the Prevalence of the Geographic and Waiting barriers by urban/rural and by the five `domicil` categories (France and ESS-19, 2014 and 2023), the rural vs urban regressions, the H3 verdicts with the odds ratios behind them and a written reading; exports `h3_prevalence_by_area.csv`, `h3_odds_ratios.csv` and `h3_verdict.csv`. Then H4: the weighted Composition of the Cost and Waiting barriers in each ESS-19 country and wave, with the unweighted n of people with an Unmet healthcare need, the cross-country Spearman correlation and the H4 verdicts, with a written reading; exports Figure 4 (country scatter, one arrow from 2014 to 2023) to `outputs/figures/`, and `h4_country_composition.csv` and `h4_verdict.csv` to `outputs/tables/`.
+- `notebooks/04_robustness_and_synthesis.ipynb`: runs `ess_access.robustness` (about a minute and a half): the five robustness checks of issue #13, each rerunning the hypotheses it touches with the same pre-registered criteria, a written reading, and the **final synthesis** of H1 to H4 (each confirmed / nuanced / refuted, with its figures, its robustness and what does not support the thesis); exports `robustness.csv` (each check × hypothesis: main verdict, check verdict, same or not, figures of both; annex E) and `robustness_benchmark.csv` (France, the Comparison group and the population-weighted benchmark, for check 5) to `outputs/tables/`.
 
 ### Estimation rules
 
@@ -165,6 +166,18 @@ From spec #2 and issue #10, applied by `ess_access.models`:
 - **H2** (pre-registered): confirmed if the odds ratio of Q5 vs Q1 for the Waiting barrier, 2023, is below 1 with a 95 % CI excluding 1; refuted if the CI includes 1; an OR above 1 with a CI excluding 1 is an "inverse gradient", a separate finding. The ESS-19 model gives the verdict; France is reported.
 - **H3** (pre-registered): weighted logistic regressions of the Geographic barrier and of the Waiting barrier on rural vs urban (reference urban, from `domicil`), controlling for Healthcare need, income quintile, age group and country (ESS-19) only. Confirmed if either rural vs urban odds ratio is above 1 with a 95 % CI excluding 1; otherwise refuted, with the direction reported. The ESS-19 2023 models give the verdict; ESS-19 2014 and France (2014, 2023) are reported. `region` is not used (not harmonised across waves, facts note decision 8).
 
+### Robustness rules
+
+From issue #13 and the facts note (decision 4), applied by `ess_access.robustness` in notebook 04. Each check changes one choice and reruns the hypotheses it touches (H1: France and ESS-19; H2: ESS-19 verdict, France reported; H4: 2023 verdict, 2014 reported):
+
+1. the Waiting barrier as `medtrwl` alone, then `medtrnaa` alone (H1, H2);
+2. the feeling about household income, `subjective_income` from `hincfel` (reference "very difficult", "not declared" kept), instead of the income quintiles; the H2 criterion is applied to "living comfortably" vs "very difficult" (H2);
+3. the Supply barrier instead of the Waiting barrier (H1, H2, H4);
+4. the data-collection mode: (a) the ESS11 video interviews leave every base (their indicators are set to missing, so the face-to-face respondents are a domain of the whole sample; dropping the rows would leave Finnish strata with a single psu); (b) NO, FI and SE (10 % or more video interviews) are dropped from both waves (H1, H4). Dropping every mode-change country would drop France;
+5. the benchmark of France as the 18 other countries pooled with `anweight` (`ESS-19 without France, pooled`) instead of the equal-weight Comparison group; the H1 criterion is applied to both benchmarks, on Prevalence and on Composition.
+
+H3 is touched by none of the checks.
+
 ### The analysis dataset
 
 One row per respondent per wave, ESS-19 only (36,535 in 2014, 30,638 in 2023). Rules from `docs/ess-data-facts.md`:
@@ -173,13 +186,13 @@ One row per respondent per wave, ESS-19 only (36,535 in 2014, 30,638 in 2023). R
 - `unmet_healthcare_need`: 1 / 0 from `medtrun`; missing for refusal, don't know, no answer.
 - Barriers, for everyone: 0 without an Unmet healthcare need; with one, 1 if the reason is marked. `cost_barrier` = `medtrnp`; `waiting_barrier` = `medtrwl` or `medtrnaa`; `geographic_barrier` = `medtrnl`; `supply_barrier` = Waiting or Geographic. Single items: `time_off_work` (`medtrnt`), `other_commitments` (`medtroc`), `waiting_list` (`medtrwl`), `no_appointment` (`medtrnaa`), `other_reason` (`medtroth`). Every one is missing when the Unmet healthcare need is missing, or when only refusal / don't know / no answer was marked as a reason.
 - `did_not_need_care`: from `medtrnu`, only among respondents without an Unmet healthcare need (1 did not need care, 0 got the care needed).
-- Covariates with every missing-value code set to missing: `health`, `hlthhmp`, `dshltgp`, `dshltms`, `hinctnta`, `hincfel`, `eisced` (0 and 55 also missing), `mnactic`, `agea`, `gndr`, `domicil`, `brncntr`. `income_not_available` marks the country-waves without any income data (Estonia 2014, omitted by the ESS), as distinct from income not declared by a respondent.
+- Covariates with every missing-value code set to missing: `health`, `hlthhmp`, `dshltgp`, `dshltms`, `hinctnta`, `hincfel`, `eisced` (0 and 55 also missing), `mnactic`, `agea`, `gndr`, `domicil`, `brncntr`. `income_not_available` marks the country-waves without any income data (Estonia 2014, omitted by the ESS), as distinct from income not declared by a respondent. `subjective_income` labels `hincfel` (very difficult, difficult, coping, living comfortably, not declared), for robustness check 2.
 - Weights `anweight`, `pspwght`, `pweight`, `dweight`; design variables `psu`, `stratum` (from the SDDF for ESS7, on `cntry` + `idno`) and `design_info_missing` (country-waves where some respondent lacks them).
 - `collection_mode` per country and wave, `mode_changed` (CH, FI, FR, GB, NL, NO, SE), `video_interview` (ESS11 `mode` = 2).
 
 ## Repository layout
 
-- `src/ess_access/`: Python code (`verify_raw_data.py`: the raw-data check; `prepare.py`: the analysis dataset and the count table; `estimate.py`: Prevalence, Composition and the H1 to H4 verdicts; `models.py`: the weighted logistic regressions; `figures.py`: the report figures).
+- `src/ess_access/`: Python code (`verify_raw_data.py`: the raw-data check; `prepare.py`: the analysis dataset and the count table; `estimate.py`: Prevalence, Composition and the H1 to H4 verdicts; `models.py`: the weighted logistic regressions; `robustness.py`: the robustness checks and their table; `figures.py`: the report figures).
 - `notebooks/`: the analysis notebooks (see [Notebooks](#notebooks)).
 - `tests/`: tests, run on tiny synthetic `.sav` files written by the tests themselves.
 - `report/`: the Quarto report (see [Report](#report)).
