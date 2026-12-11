@@ -21,8 +21,8 @@ ai-statement: >-
   The research question, the hypotheses and the methodological choices were
   decided by the group. Claude Code (Anthropic) was used to write the analysis
   code, produce the figures and draft parts of the text. The group reviewed,
-  verified and validated everything. The code is available in the project
-  repository.
+  verified and validated everything. The analysis notebooks are handed over
+  with the report.
 # Set to true to start each of the four parts on a new page, only if the
 # 5-10 page budget of the body allows it.
 part-page-break: false

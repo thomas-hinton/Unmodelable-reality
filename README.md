@@ -101,10 +101,26 @@ From the repository root:
 quarto render
 ```
 
-This writes `report/report.pdf` (gitignored). `_quarto.yml` makes the repository root a Quarto project, so the report can include files from `outputs/`; it renders only `report/report.qmd`.
+This writes `report/report.pdf` (the four parts and the references) and `report/annexes.pdf` (Annexes A to F, a separate document with the same layout), both gitignored. `_quarto.yml` makes the repository root a Quarto project, so the report can include files from `outputs/`; it renders only `report/report.qmd` and `report/annexes.qmd`.
+
+### Regenerating everything from the raw data
+
+From a fresh download, in this order (about five minutes in all):
+
+```bash
+uv sync
+uv run verify-raw-data
+uv run pytest
+for nb in notebooks/0*.ipynb; do
+  uv run jupyter nbconvert --to notebook --execute --inplace "$nb"
+done
+uv run annex-tables   # writes the annex tables (outputs/tables/annex_*.md) from the exported CSVs
+quarto render         # writes report/report.pdf and report/annexes.pdf
+```
 
 ### How the report is organised
 
+- `report/annexes.qmd`: the annexes, rendered to their own PDF; the report refers to them by letter, as cross-references do not work across the two documents.
 - `report/report.qmd`: the text, and in its YAML header the cover-page details (title, members, teacher, class, date; an optional group name for the running header) and the AI-use statement. The member names also fill the footer.
 - `report/typst-template.typ`, `report/typst-show.typ`: the EPF layout (cover page with the logo, running header with the short title and the group, footer "EPF Montpellier 2026-2027 · Page X of Y · member names"). Body pages are numbered from 1; the cover page is not counted.
 - `report/references.bib`: the bibliography, rendered in APA 7 by `report/apa.csl` (the official CSL style).
