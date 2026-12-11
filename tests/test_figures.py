@@ -6,7 +6,7 @@ ESS item it shows must be one the preparation module actually uses.
 """
 
 from ess_access.figures import OPERATIONALISATION
-from ess_access.prepare import BARRIER_ITEMS, COVARIATES, REASON_ITEMS
+from ess_access.prepare import COVARIATES, REASON_ITEMS
 
 
 def dimension(name):
@@ -26,9 +26,6 @@ def test_barriers_show_the_items_of_the_barrier_rule():
     assert set(dimension("Waiting barrier").items) == {"medtrwl", "medtrnaa"}
     assert set(dimension("Geographic barrier").items) == {"medtrnl"}
     assert set(dimension("Supply barrier").items) == {"medtrwl", "medtrnaa", "medtrnl"}
-    for barrier in ("Cost barrier", "Waiting barrier", "Geographic barrier", "Supply barrier"):
-        key = barrier.lower().replace(" ", "_")
-        assert set(dimension(barrier).items) == set(BARRIER_ITEMS[key])
 
 
 def test_only_the_reasons_are_behind_the_filter():

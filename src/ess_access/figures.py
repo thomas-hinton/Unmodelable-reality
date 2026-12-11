@@ -3,8 +3,10 @@
 Every figure is readable in black and white (grey levels and hatches, never
 colour alone). The title that states the finding is the caption, written in the
 report; the source line is exported next to the figure by ``source_line`` so
-that its N comes from the data. Figures are not tested automatically (spec #2):
-they are checked by running the notebook and rendering the report.
+that its N comes from the data. Figures are checked by running the notebook and
+rendering the report (spec #2). The exception is Figure 1, the operationalisation
+diagram: it shows no data, so its source line is fixed and has no N, and its
+content (``OPERATIONALISATION``) is tested against the preparation module.
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ from matplotlib.patches import FancyBboxPatch, Rectangle
 import pandas as pd
 
 from ess_access.estimate import AFTER, BEFORE, COMPARISON_GROUP, ESS19, FRANCE, GRADIENT_BARRIERS, H4Verdict
+from ess_access.prepare import BARRIER_ITEMS
 
 # Display names, in the vocabulary of GLOSSARY.md.
 LABELS = {
@@ -331,7 +334,8 @@ def country_scatter_figure(country_table: pd.DataFrame, verdicts: dict[int, H4Ve
 
 # Figure 1: the operationalisation of Access to healthcare (Lazarsfeld 1958).
 
-CONCEPT = ("Access to\nhealthcare", "the effective\npossibility of\ngetting a medical\nconsultation or\ntreatment when\none needs it")
+CONCEPT_NAME = "Access to\nhealthcare"
+CONCEPT_DEFINITION = "the effective\npossibility of\ngetting a medical\nconsultation or\ntreatment when\none needs it"
 
 
 @dataclass(frozen=True)
@@ -357,10 +361,10 @@ class Dimension:
 OPERATIONALISATION = (
     Dimension("Unmet healthcare\nneed", ("medtrun",), "Unmet healthcare need (yes / no)",
               indicator='medtrun: "unable to get" care\n(not "forgone" care)'),
-    Dimension("Cost barrier", ("medtrnp",), "Cost barrier", filtered=True),
-    Dimension("Waiting barrier", ("medtrwl", "medtrnaa"), "Waiting barrier = medtrwl OR medtrnaa", filtered=True),
-    Dimension("Geographic barrier", ("medtrnl",), "Geographic barrier", filtered=True),
-    Dimension("Supply barrier", ("medtrwl", "medtrnaa", "medtrnl"),
+    Dimension("Cost barrier", BARRIER_ITEMS["cost_barrier"], "Cost barrier", filtered=True),
+    Dimension("Waiting barrier", BARRIER_ITEMS["waiting_barrier"], "Waiting barrier = medtrwl OR medtrnaa", filtered=True),
+    Dimension("Geographic barrier", BARRIER_ITEMS["geographic_barrier"], "Geographic barrier", filtered=True),
+    Dimension("Supply barrier", BARRIER_ITEMS["supply_barrier"],
               "Supply barrier = Waiting OR Geographic\n(robustness)", filtered=True),
     Dimension("Patient-side barriers", ("medtrnt", "medtroc"), "Time off work; other commitments",
               filtered=True),
@@ -374,7 +378,7 @@ OPERATIONALISATION = (
 )
 
 OPERATIONALISATION_SOURCE = (
-    "Source: ESS7 source main questionnaire and ESS11 source questionnaires (care items E13–E16 / D13–D16); "
+    "Source: ESS7 source main questionnaire and ESS11 source questionnaires (care items E13–E15 / D13–D15); "
     "variable names of ESS7 ed. 2.3 and ESS11 ed. 4.2. Steps after @lazarsfeld1958."
 )
 
@@ -406,7 +410,7 @@ def operationalisation_figure() -> plt.Figure:
     band_top, band_bottom = row_y(filtered[0]) - 0.45, row_y(filtered[-1]) + 1.0
     ax.add_patch(Rectangle((15.6, band_top), 84.0, band_bottom - band_top, facecolor="0.9", edgecolor="black",
                            linestyle="--", linewidth=0.7, zorder=0))
-    ax.text(16.3, band_top + 0.22, "Filter: reasons asked only if medtrun = 1 (E15 / D15), "
+    ax.text(16.3, band_top + 0.22, "Filter: Barriers (E15 / D15) asked only if medtrun = 1 at E14 / D14, "
             "i.e. only of people with an Unmet healthcare need", fontsize=6.3, fontstyle="italic", va="center")
     box = {"boxstyle": "round,pad=0,rounding_size=0.25", "facecolor": "white", "edgecolor": "black",
            "linewidth": 0.6}
@@ -431,8 +435,8 @@ def operationalisation_figure() -> plt.Figure:
     concept_top, concept_bottom = top, row_y(rows - 1) + height
     ax.add_patch(FancyBboxPatch((x, concept_top), width, concept_bottom - concept_top,
                                 **{**box, "linewidth": 1.0}))
-    ax.text(x + width / 2, (concept_top + concept_bottom) / 2 - 1.1, CONCEPT[0], ha="center", va="center",
+    ax.text(x + width / 2, (concept_top + concept_bottom) / 2 - 1.1, CONCEPT_NAME, ha="center", va="center",
             fontsize=8, fontweight="bold")
-    ax.text(x + width / 2, (concept_top + concept_bottom) / 2 + 0.7, CONCEPT[1], ha="center", va="center",
+    ax.text(x + width / 2, (concept_top + concept_bottom) / 2 + 0.7, CONCEPT_DEFINITION, ha="center", va="center",
             fontsize=6.3, fontstyle="italic", linespacing=1.1)
     return fig
