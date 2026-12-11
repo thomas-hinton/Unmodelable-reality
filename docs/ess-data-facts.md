@@ -171,6 +171,8 @@ France is in the list, with 4 % video interviews. A robustness check that drops 
 1. main robustness check: drop the **video interviews themselves** (`mode` = 2 in ESS11), which keeps every country and is possible because ESS11 records the mode for each respondent;
 2. country-level check: drop the countries where video interviews are a sizeable share, **NO (48 %), FI (27 %) and SE (12 %)** (threshold: 10 %).
 
+Implementation note (issue #13): in check 1 the video interviews are not deleted from the data but set out of every base (their indicators set to missing), so that the face-to-face respondents are a domain of the whole sample. Deleting the rows leaves some Finnish ESS11 strata with a single psu, which Taylor linearisation cannot handle. The estimates are the same; only the variance keeps every psu.
+
 ## 4. Fieldwork periods
 
 ESS7 dates from DDR7 item 39; ESS11 dates from CDR11 ("Start / End date of main data collection"). The interview dates in SAV7 (`inwyys`, `inwmms`) and SAV11 (`inwds`) agree with them.

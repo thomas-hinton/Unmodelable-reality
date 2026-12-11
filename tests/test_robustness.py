@@ -8,8 +8,8 @@ import pandas as pd
 import pytest
 
 from ess_access.estimate import H2Verdict, h1_verdict, h4_verdict
-from ess_access.robustness import (HIGH_VIDEO_SHARE, compare, robustness_table, waiting_barrier_as,
-                                   without_countries, without_video_interviews)
+from ess_access.robustness import (HIGH_VIDEO_SHARE, benchmark_table, compare, compare_all, h1_verdicts,
+                                   robustness_table, waiting_barrier_as, without_countries, without_video_interviews)
 from ess_access.verify_raw_data import ESS_19
 
 
@@ -104,3 +104,45 @@ def test_the_robustness_table_has_one_row_per_check_and_hypothesis():
 def test_only_verdicts_of_one_hypothesis_can_be_compared():
     with pytest.raises(TypeError, match="H1Verdict.*H2Verdict"):
         compare("x", "H1", "FR", h1_of(14.5), H2Verdict("m", "refuted", 0.95, 0.75, 1.20, 29876))
+
+
+def test_each_verdict_of_a_hypothesis_is_compared_with_its_scope_and_the_one_that_gives_the_verdict_is_marked():
+    h1 = {"FR": h1_of(14.5), "ESS-19": h1_of(14.5)}
+    h2 = {"ESS-19": H2Verdict("m", "refuted", 0.95, 0.75, 1.20, 1), "FR": H2Verdict("m", "refuted", 0.8, 0.5, 1.3, 1)}
+    assert [row["scope"] for row in compare_all("c", "H1", h1, h1)] == ["France", "ESS-19"]
+    assert [row["scope"] for row in compare_all("c", "H2", h2, h2)] == ["ESS-19 2023 (verdict)", "France 2023"]
+
+
+def survey(cost_2014, waiting_2023):
+    """France and Germany, 20 respondents per country and wave, each its own psu: in 2014, ``cost_2014``
+    of them have an Unmet healthcare need because of cost; in 2023, ``waiting_2023`` because of waiting."""
+    rows = []
+    for cntry, weight in (("FR", 1.0), ("DE", 3.0)):
+        for wave, cases, barrier in ((2014, cost_2014, "cost"), (2023, waiting_2023, "waiting")):
+            for i in range(20):
+                unmet = float(i < cases)
+                rows.append({"cntry": cntry, "wave": wave, "unmet_healthcare_need": unmet,
+                             "cost_barrier": unmet if barrier == "cost" else 0.0,
+                             "waiting_barrier": unmet if barrier == "waiting" else 0.0,
+                             "pspwght": 1.0, "anweight": weight, "psu": f"{cntry}{wave}{i}", "stratum": "s",
+                             "design_info_missing": False})
+    return pd.DataFrame(rows)
+
+
+def test_h1_is_rerun_for_france_and_the_ess19():
+    # The Cost barrier goes from 50 % [28, 72] to 0 %, the Waiting barrier from 0 % to 50 %: CIs apart.
+    verdicts = h1_verdicts(survey(cost_2014=10, waiting_2023=10))
+    assert list(verdicts) == ["FR", "ESS-19"]
+    assert {area: verdict.verdict for area, verdict in verdicts.items()} == {"FR": "confirmed", "ESS-19": "confirmed"}
+    # One case each way: CIs overlap, nothing moves beyond them.
+    assert h1_verdicts(survey(cost_2014=1, waiting_2023=1))["FR"].verdict == "refuted"
+
+
+def test_the_benchmark_table_sets_france_against_both_benchmarks_on_prevalence_and_composition():
+    table = benchmark_table(survey(cost_2014=10, waiting_2023=10))
+    assert set(table["area"]) == {"FR", "Comparison group", "ESS-19 without France, pooled"}
+    assert set(table["measure"]) == {"Prevalence", "Composition"}
+    assert set(table["indicator"]) == {"cost_barrier", "waiting_barrier"}
+    pooled = table[(table["area"] == "ESS-19 without France, pooled") & (table["measure"] == "Prevalence")
+                   & (table["indicator"] == "cost_barrier") & (table["wave"] == 2014)]
+    assert pooled["estimate"].iloc[0] == pytest.approx(50.0)
