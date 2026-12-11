@@ -140,9 +140,61 @@ module, asked in the same words, nine years apart.
 
 # Presentation and justification of the data
 
-*Placeholder, about 2 pages: to be written in #16.* The data come from the
-European Social Survey, round 7 [@ess7; @ess7sddf] and round 11 [@ess11], a
-survey widely used in research [@malnar2025].
+**What data.** The analysis uses two files of the European Social Survey
+(ESS): the ESS7 integrated file, edition 2.3 [@ess7], with its sample design
+data file, edition 1.2 [@ess7sddf], and the ESS11 integrated file, edition 4.2
+[@ess11]. Both rounds carry the rotating module *Social inequalities in
+health*, whose questions E14–E15 (ESS7) and D14–D15 (ESS11) ask about Unmet
+healthcare need and its Barriers. The ESS is widely used in European social
+science [@malnar2025].
+
+**How it was collected.** Every ESS-19 country interviewed face to face, the
+interviewer reading the questions and showing a card. In ESS7, Spain, Israel,
+Lithuania and Poland used paper questionnaires and the others a computer; in
+ESS11 all used a computer, and seven countries (Switzerland, Finland, France,
+Great Britain, the Netherlands, Norway and Sweden) added video interviews (4 %
+of the French ones). The labels "2014" and "2023" are those of the rounds:
+fieldwork ran from August 2014 to December 2015 and from March 2023 to December
+2024, depending on the country (France: October 2014 to March 2015, August 2023
+to February 2024). Respondents are first asked whether, "in the last 12
+months", they were "ever unable to get a medical consultation or the treatment
+[they] needed for any of the reasons listed on this card". Only those who say
+yes are asked which reasons apply, "code all that apply": could not pay (the
+Cost barrier); waiting list too long or no appointment available (the Waiting
+barrier); not available where they live (the Geographic barrier); could not
+take time off work; other commitments; other.
+
+**From whom.** The ESS covers people aged 15 and over living in private
+households, drawn by random probability sampling in each country. We keep the
+ESS-19, the 19 countries present in both rounds: 36,535 respondents in 2014
+and 30,638 in 2023, among them 1,917 and 1,771 in France.
+
+**How it is organised.** One row per respondent, one variable per item, with
+the same names in both rounds (`medtrun`, then `medtrnp`, `medtrwl`,
+`medtrnaa`, `medtrnl` for the Barrier items). Non-answers carry declared
+missing codes (7, 8, 9; 77, 88, 99 for income). Each reason is a 0/1 item on
+which people never asked also get 0, so the Barriers are always derived from
+`medtrun`, never from the items alone. Each respondent has weights
+(`pspwght`, post-stratified on gender, age, education and region;
+`anweight`, which also corrects for country population size) and design
+variables (`psu`, `stratum`; for ESS7, in the sample design file).
+
+**Why the ESS.** No other source puts the same question to comparable samples
+of many countries at two dates. The question stem, the card and the seven
+reasons are word for word identical in ESS7 and ESS11, so a change in the
+Barriers cannot come from a change of wording; one translated questionnaire
+makes France comparable with the other countries; and weights and design
+information allow design-based inference.
+
+**Operationalisation.** @fig-operationalisation follows the four steps of
+@lazarsfeld1958. Access to healthcare, the effective possibility of getting
+care when one needs it, is split into Unmet healthcare need (`medtrun`) and
+its Barriers, indicated by the reasons and grouped into indices (the Waiting
+barrier joins two items; the Supply barrier serves as a robustness check).
+Healthcare need is not a dimension of access but a control, which makes two
+people comparable; social stratification and country are what the hypotheses
+relate to the indices. The dashed band marks the filter: everything said
+about Barriers rests on people with an Unmet healthcare need only.
 
 ::: {#fig-operationalisation}
 
@@ -153,6 +205,80 @@ survey widely used in research [@malnar2025].
 Access to healthcare is measured by the Unmet healthcare need and its Barriers, which are asked only of people who were unable to get care
 
 :::
+
+**Measures.** Each Barrier is measured in two ways. Its *Prevalence*, the
+share of the whole population held back by it, is the primary measure: it
+answers whether more people are held back by waiting, and it is the base of
+the H1 verdict. Its *Composition*, the share of people with an Unmet
+healthcare need who cite it, is secondary: it describes the nature of the
+obstacle among those who meet one. Both are needed, because they can diverge: if
+Unmet healthcare need doubled while every Barrier kept its share, the
+Composition would not move although twice as many people waited. France
+is compared with the *Comparison group*: the mean of the 18 other countries'
+estimates, each counting equally. France must not weigh on its own benchmark,
+or a French specificity would be partly compared with itself, and large
+countries must not dominate it; the population-weighted estimate is a
+robustness check.
+
+**Weights and inference.** Following the ESS guidance, estimates within a
+country use `pspwght` and pooled ESS-19 estimates use `anweight`, which gives
+each country its population weight. 95 % confidence intervals are design-based:
+Taylor linearisation with `psu`, `stratum` and the weight, the people with an
+Unmet healthcare need being treated as a domain of the whole sample. The planned
+fallback, standard errors clustered by country, was not needed: every ESS-19
+country has design information in both rounds. The regressions (H2, H3) are weighted logistic
+models with standard errors clustered by PSU, the practical equivalent of
+Taylor linearisation in the software available.
+
+**Limits.** Each limit below bounds what the data can say, and we state which
+way it pulls.
+
+- *The filter makes the Barrier bases small.* The Barriers are asked only of
+  people with an Unmet healthcare need: 348 French respondents in 2014 and
+  339 in 2023. The French Waiting barrier Composition of 2023 has a 95 % CI
+  of 71 % to 82 %: a modest change cannot be told from noise.
+- *Multiple answers.* A respondent can cite several Barriers (22 % of people
+  with an Unmet healthcare need cite two or more, in each round), so
+  Composition shares do not add up to 100 % and are read one Barrier at a time.
+- *Self-report.* Unmet healthcare need is a perception, not an observed
+  event. The
+  threshold at which one feels a "need" for care varies by social class:
+  working-class respondents tend to report fewer needs, so the social
+  gradient is probably underestimated, and holding Healthcare need constant
+  corrects this only in part, as self-rated health is a perception too.
+- *"Unable" is not "forgone".* The question asks whether one was *unable* to
+  get care, an obstacle met; forgone care also covers people who gave up
+  before trying. The indicator captures only obstacles felt as such, hence
+  "Unmet healthcare need", never "forgone care".
+- *Comparability between 2014 and 2023.* The wording is identical, but the
+  context is not. Seven countries, France included, added video interviews in
+  2023: robustness checks drop the video interviews, then Norway, Finland and
+  Sweden (10 % or more of them); the paper-to-computer switch in four
+  countries changes the instrument, not the mode. The 2023 window covers the
+  post-Covid catch-up of postponed care, which lengthens waiting lists, and
+  the 2022–23 inflation, which tightens budgets; in France, *100 % santé* and
+  the CSS came in between [@lfss2019]. A change between rounds is a change of
+  period, not the effect of one cause.
+- *The population covered.* Nursing homes and other institutions, whose
+  residents are heavy users of care, are outside the sample, and non-response
+  is higher among the most precarious. Both biases point the same way: Unmet
+  healthcare need is probably underestimated, most of all among those who
+  need care most.
+- *Which care was missed is unknown.* The ESS does not say whether the care
+  was a GP visit, a specialist, dental or optical care. Yet in France
+  cost-related unmet need concerns mostly dental and optical care, the
+  basket *100 % santé* targets [@lfss2019]: a falling Cost barrier and a
+  rising Waiting barrier need not involve the same care.
+- *Income non-response.* 16 % of respondents in 2014 and 17 % in 2023 do not
+  declare their income (France 2023: 11 %; Israel 2023: 49 %). They are kept
+  in an "income not declared" category, since dropping them would bias the
+  gradient if they differ from the others. The ESS withheld Estonia's 2014
+  income data: Estonia 2014 is left out of the income models.
+- *Small numbers behind country aggregates.* For H4 each country's
+  Composition rests on 80 to 480 people with an Unmet healthcare need, and the
+  correlation on 19 points: it is read as a tendency, not a test.
+- *Israel.* Israel fielded the same module with the same design in both
+  rounds and is kept; hence "ESS-19", never "Europe".
 
 # Data analysis
 
