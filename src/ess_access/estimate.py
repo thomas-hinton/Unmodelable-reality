@@ -372,11 +372,11 @@ def h3_verdict(odds_ratios: pd.DataFrame, geographic_model: str, waiting_model: 
 
 
 # H4 (spec #2): the country as a collective with a contextual property (Lazarsfeld).
-H4_BARRIERS = ("cost_barrier", "waiting_barrier")
+H4_BARRIERS = GRADIENT_BARRIERS  # the Cost and Waiting barriers
 
 
-def country_composition(dataset: pd.DataFrame, indicators: tuple[str, ...] = H4_BARRIERS) -> pd.DataFrame:
-    """Weighted Composition of ``indicators`` in each country and wave, with ``pspwght``.
+def country_composition(dataset: pd.DataFrame) -> pd.DataFrame:
+    """Weighted Composition of the Cost and Waiting barriers in each country and wave, with ``pspwght``.
 
     The base is the respondents with an Unmet healthcare need whose reasons are
     known; ``n`` (often small) is their unweighted number. One row per
@@ -385,7 +385,7 @@ def country_composition(dataset: pd.DataFrame, indicators: tuple[str, ...] = H4_
     """
     rows = [{"measure": COMPOSITION.name, "unit": COMPOSITION.unit, "indicator": indicator, "area": cntry,
              "wave": wave, **_estimate(frame, indicator, COUNTRY_WEIGHT, among_unmet=True)}
-            for (wave, cntry), frame in dataset.groupby(["wave", "cntry"]) for indicator in indicators]
+            for (wave, cntry), frame in dataset.groupby(["wave", "cntry"]) for indicator in H4_BARRIERS]
     return pd.DataFrame(rows, columns=list(TABLE_COLUMNS))
 
 
@@ -398,6 +398,7 @@ class H4Verdict:
     negative (where cost holds few people back, waiting holds many back);
     "refuted" if it is positive or zero. With 19 countries it reads as a
     tendency, not a strict significance test; the p-value is reported only.
+    A country whose Composition is missing is left out (see ``n_countries``).
     """
 
     wave: int
@@ -443,5 +444,7 @@ def h4_verdict(country_table: pd.DataFrame, wave: int) -> H4Verdict:
     if len(figures) < 3:
         raise ValueError(f"H4 needs the Cost and Waiting barrier Composition of at least 3 countries in {wave}")
     r, p_value = spearmanr(figures["cost_barrier"], figures["waiting_barrier"])
+    if np.isnan(r):
+        raise ValueError(f"Spearman r is undefined in {wave}: a Composition is the same in every country")
     verdict = "confirmed" if r < 0 else "refuted"
     return H4Verdict(wave, verdict, float(r), float(p_value), figures)

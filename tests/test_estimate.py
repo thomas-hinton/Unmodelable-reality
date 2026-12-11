@@ -388,3 +388,10 @@ def test_h4_verdict_uses_only_the_countries_of_its_wave_and_carries_the_figures_
     assert "Spearman r = -1.00 across 4 countries" in text
     assert "AT: Cost barrier 5.0 %, Waiting barrier 40.0 % (n = 40)" in text
     assert set(result.to_frame()["verdict"]) == {"confirmed"}
+
+
+@pytest.mark.filterwarnings("ignore::scipy.stats.ConstantInputWarning")
+def test_h4_verdict_refuses_countries_that_all_share_one_composition():
+    # A constant Composition has no ranks: Spearman r is undefined, not "refuted".
+    with pytest.raises(ValueError, match="undefined"):
+        h4_verdict(country_compositions(cost=(10, 10, 10, 10), waiting=(40, 30, 20, 10)), wave=2023)
