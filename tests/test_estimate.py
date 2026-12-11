@@ -8,8 +8,8 @@ answers worked out by hand.
 import pandas as pd
 import pytest
 
-from ess_access.estimate import (composition, country_composition, h1_verdict, h2_verdict, h3_verdict,
-                                 h4_verdict, prevalence, prevalence_by_group)
+from ess_access.estimate import (COMPOSITION, composition, country_composition, h1_verdict, h2_verdict,
+                                 h3_verdict, h4_verdict, pooled_without_france, prevalence, prevalence_by_group)
 from ess_access.verify_raw_data import ESS_19
 
 BARRIERS = ["cost_barrier", "waiting_barrier", "geographic_barrier", "supply_barrier"]
@@ -109,6 +109,14 @@ def test_composition_uses_only_people_with_an_unmet_healthcare_need_and_prevalen
     assert among_unmet["unit"] == "% of people with an Unmet healthcare need"
 
 
+def test_prevalence_and_composition_can_be_limited_to_some_indicators():
+    data = dataset([person(unmet=1, barriers=["cost_barrier"]), person(unmet=0)])
+    for table in (prevalence(data, indicators=("cost_barrier", "waiting_barrier")),
+                  composition(data, indicators=("cost_barrier", "waiting_barrier"))):
+        assert set(table["indicator"]) == {"cost_barrier", "waiting_barrier"}
+    assert row(prevalence(data, indicators=("cost_barrier",)), "cost_barrier")["estimate"] == pytest.approx(50.0)
+
+
 def nineteen_countries():
     """France: 2 respondents, both with an Unmet healthcare need (100 %).
     Germany: 20 respondents, 10 with one (50 %). The 17 others: 4 respondents, 1 with one (25 %).
@@ -127,6 +135,26 @@ def test_the_comparison_group_is_the_equal_weight_mean_of_18_country_estimates_w
     assert benchmark["estimate"] == pytest.approx((17 * 25 + 50) / 18)
     assert benchmark["n"] == 17 * 4 + 20
     assert benchmark["ci_low"] < benchmark["estimate"] < benchmark["ci_high"]
+
+
+def test_the_population_weighted_benchmark_pools_the_18_countries_without_france_with_anweight():
+    # Robustness check 5: the 88 respondents of the 18 countries, 27 with an Unmet healthcare
+    # need (10 in Germany, 17 elsewhere): 27 / 88, against 26.4 % for the equal-weight Comparison group.
+    table = pooled_without_france(nineteen_countries(), indicators=("unmet_healthcare_need",))
+    pool = row(table, "unmet_healthcare_need", area="ESS-19 without France, pooled")
+    assert pool["estimate"] == pytest.approx(100 * 27 / 88)
+    assert (pool["n"], pool["n_cases"], pool["weight"]) == (88, 27, "anweight")
+    assert pool["ci_low"] < pool["estimate"] < pool["ci_high"]
+    assert len(table) == 1
+
+
+def test_the_population_weighted_benchmark_can_measure_composition():
+    # Among the 27 with an Unmet healthcare need, all cite the Cost barrier.
+    table = pooled_without_france(nineteen_countries(), COMPOSITION, indicators=("cost_barrier",))
+    pool = row(table, "cost_barrier", area="ESS-19 without France, pooled")
+    assert pool["estimate"] == pytest.approx(100.0)
+    assert pool["n"] == 27
+    assert pool["measure"] == "Composition"
 
 
 def test_the_ess19_pools_all_19_countries_with_anweight():
@@ -228,6 +256,16 @@ def test_h2_verdict_carries_the_odds_ratio_behind_it():
     assert result.odds_ratio == pytest.approx(0.7)
     assert (result.ci_low, result.ci_high) == pytest.approx((0.6, 0.82))
     assert "0.70 [0.60, 0.82]" in str(result)
+
+
+def test_h2_verdict_can_rest_on_another_top_vs_bottom_term():
+    # The income robustness check: feeling about income, "living comfortably" vs "very difficult".
+    table = pd.DataFrame([{"model": "m", "term": "subjective_income: living comfortably", "odds_ratio": 0.6,
+                           "ci_low": 0.5, "ci_high": 0.72, "n": 30000}])
+    result = h2_verdict(table, "m", term="subjective_income: living comfortably")
+    assert result.verdict == "confirmed"
+    assert "subjective_income: living comfortably" in str(result)
+    assert result.to_frame()["term"].iloc[0] == "subjective_income: living comfortably"
 
 
 GEOGRAPHIC_MODEL = "geographic_barrier, ESS-19, 2023, H3 controls"

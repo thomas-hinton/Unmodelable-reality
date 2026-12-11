@@ -51,7 +51,8 @@ class ModelSpec:
     ``healthcare_need`` false leaves the Healthcare need controls out, for the
     Lazarsfeld elaboration; the sample stays the same. ``predictors`` are the
     social-position variables of the model: all of them by default (H2), fewer
-    for H3 (``H3_PREDICTORS``).
+    for H3 (``H3_PREDICTORS``). ``label`` names a robustness variant (issue #13)
+    at the end of the model's name.
     """
 
     outcome: str
@@ -59,6 +60,7 @@ class ModelSpec:
     waves: tuple[int, ...] = (2023,)
     healthcare_need: bool = True
     predictors: tuple[str, ...] = SOCIAL_POSITION
+    label: str = ""
 
     @property
     def pooled_waves(self) -> bool:
@@ -77,7 +79,9 @@ class ModelSpec:
     def name(self) -> str:
         controls = "with Healthcare need" if self.healthcare_need else "without Healthcare need"
         name = f"{self.outcome}, {self.area}, {self.wave_label}, {controls}"
-        return name if self.predictors == SOCIAL_POSITION else f"{name}, H3 controls"
+        if self.predictors == H3_PREDICTORS:
+            name += ", H3 controls"
+        return f"{name}, {self.label}" if self.label else name
 
 
 def model_frame(dataset: pd.DataFrame, spec: ModelSpec) -> pd.DataFrame:

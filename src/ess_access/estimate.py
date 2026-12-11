@@ -141,10 +141,10 @@ def _comparison_group(countries: pd.DataFrame) -> dict:
             "variance_method": MEAN_OF_COUNTRIES, "design_fallback": bool(others["design_fallback"].any())}
 
 
-def _table(dataset: pd.DataFrame, measure: Measure) -> pd.DataFrame:
+def _table(dataset: pd.DataFrame, measure: Measure, indicators: tuple[str, ...] | None = None) -> pd.DataFrame:
     rows = []
     for wave, in_wave in dataset.groupby("wave"):
-        for indicator in measure.indicators:
+        for indicator in indicators or measure.indicators:
             label = {"measure": measure.name, "unit": measure.unit, "indicator": indicator, "wave": wave}
             countries = pd.DataFrame(
                 [{**label, "area": cntry, **_estimate(frame, indicator, COUNTRY_WEIGHT, measure.among_unmet)}
@@ -157,23 +157,45 @@ def _table(dataset: pd.DataFrame, measure: Measure) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=list(TABLE_COLUMNS))
 
 
-def prevalence(dataset: pd.DataFrame) -> pd.DataFrame:
+def prevalence(dataset: pd.DataFrame, indicators: tuple[str, ...] | None = None) -> pd.DataFrame:
     """Weighted Prevalence (primary measure) of the Unmet healthcare need, each Barrier and single item.
 
     The base is everyone whose indicator is known. One row per indicator, area
-    (each country, the Comparison group, the ESS-19) and wave.
+    (each country, the Comparison group, the ESS-19) and wave. ``indicators``
+    limits the table to some of them (the robustness checks need only two).
     """
-    return _table(dataset, PREVALENCE)
+    return _table(dataset, PREVALENCE, indicators)
 
 
-def composition(dataset: pd.DataFrame) -> pd.DataFrame:
+def composition(dataset: pd.DataFrame, indicators: tuple[str, ...] | None = None) -> pd.DataFrame:
     """Weighted Composition (secondary measure) of the Barriers and single reason items.
 
     The base is the respondents with an Unmet healthcare need whose reasons are
     known. A respondent can cite several Barriers, so the shares do not sum to
-    100 %. One row per Barrier or item, area and wave.
+    100 %. One row per Barrier or item, area and wave. ``indicators`` limits
+    the table to some of them.
     """
-    return _table(dataset, COMPOSITION)
+    return _table(dataset, COMPOSITION, indicators)
+
+
+# Robustness check 5 (issue #13): the benchmark of France as one population-weighted
+# pool of the other countries, instead of the equal-weight Comparison group.
+POOLED_WITHOUT_FRANCE = "ESS-19 without France, pooled"
+
+
+def pooled_without_france(dataset: pd.DataFrame, measure: Measure = PREVALENCE,
+                          indicators: tuple[str, ...] | None = None) -> pd.DataFrame:
+    """``measure`` of ``indicators`` for the countries other than France pooled with ``anweight``.
+
+    Each country counts in proportion to its population, not equally as in the
+    Comparison group. One row per indicator and wave, in the columns of
+    ``prevalence``, with Taylor 95 % CIs.
+    """
+    others = dataset[dataset["cntry"] != FRANCE]
+    rows = [{"measure": measure.name, "unit": measure.unit, "indicator": indicator, "area": POOLED_WITHOUT_FRANCE,
+             "wave": wave, **_estimate(in_wave, indicator, POOLED_WEIGHT, measure.among_unmet)}
+            for wave, in_wave in others.groupby("wave") for indicator in indicators or measure.indicators]
+    return pd.DataFrame(rows, columns=list(TABLE_COLUMNS))
 
 
 # The social gradient of the Barriers described in Figure 3 (spec #2, user story 40).
@@ -280,14 +302,17 @@ class H2Verdict:
     ci_low: float
     ci_high: float
     n: int
+    term: str = TOP_VS_BOTTOM_INCOME
 
     def __str__(self) -> str:
+        label = ("top vs bottom income quintile (Q5 vs Q1)" if self.term == TOP_VS_BOTTOM_INCOME
+                 else f"{self.term} vs the bottom category")
         return (f"H2, {self.model}: {self.verdict}\n"
-                f"  Odds ratio, top vs bottom income quintile (Q5 vs Q1): "
+                f"  Odds ratio, {label}: "
                 f"{self.odds_ratio:.2f} [{self.ci_low:.2f}, {self.ci_high:.2f}] (95 % CI, n = {self.n:,})")
 
     def to_frame(self) -> pd.DataFrame:
-        return pd.DataFrame([{"model": self.model, "verdict": self.verdict, "term": TOP_VS_BOTTOM_INCOME,
+        return pd.DataFrame([{"model": self.model, "verdict": self.verdict, "term": self.term,
                               "odds_ratio": self.odds_ratio, "ci_low": self.ci_low,
                               "ci_high": self.ci_high, "n": self.n}])
 
@@ -300,14 +325,18 @@ def _term(odds_ratios: pd.DataFrame, model: str, term: str) -> pd.Series:
     return found.iloc[0]
 
 
-def h2_verdict(odds_ratios: pd.DataFrame, model: str) -> H2Verdict:
-    """Apply the pre-registered H2 criterion to ``model`` in an odds-ratio table."""
-    q5 = _term(odds_ratios, model, TOP_VS_BOTTOM_INCOME)
+def h2_verdict(odds_ratios: pd.DataFrame, model: str, term: str = TOP_VS_BOTTOM_INCOME) -> H2Verdict:
+    """Apply the pre-registered H2 criterion to ``model`` in an odds-ratio table.
+
+    ``term`` is the top vs bottom income term: Q5 vs Q1 by default; the income
+    robustness check uses the top level of the feeling about household income.
+    """
+    q5 = _term(odds_ratios, model, term)
     verdict = ("confirmed" if q5["ci_high"] < 1
                else "inverse gradient" if q5["ci_low"] > 1
                else "refuted")
     return H2Verdict(model, verdict, float(q5["odds_ratio"]), float(q5["ci_low"]), float(q5["ci_high"]),
-                     int(q5["n"]))
+                     int(q5["n"]), term)
 
 
 # The pre-registered H3 criterion (spec #2, user story 41): the odds ratio of

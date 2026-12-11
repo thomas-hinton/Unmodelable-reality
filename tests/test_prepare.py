@@ -386,6 +386,29 @@ def test_income_omitted_for_a_whole_country_is_not_available_rather_than_not_dec
 
 
 @pytest.mark.parametrize(
+    ("hincfel", "feeling"),
+    [(1, "living comfortably"), (2, "coping"), (3, "difficult"), (4, "very difficult")],
+)
+def test_feeling_about_household_income_is_labelled_for_the_robustness_check(tmp_path, hincfel, feeling):
+    dataset = build(tmp_path, ess11=[respondent(hincfel=hincfel)])
+
+    assert only(dataset, 2023)["subjective_income"] == feeling
+    # The bottom category comes first: it is the reference of the models, as Q1 is.
+    assert list(dataset["subjective_income"].cat.categories)[0] == "very difficult"
+
+
+@pytest.mark.parametrize("declare_missing", [True, False], ids=["declared", "undeclared"])
+def test_missing_feeling_about_income_is_not_declared_and_estonia_2014_has_it(tmp_path, declare_missing):
+    # hincfel has no Estonia 2014 gap: the Estonian respondent without hinctnta still has a feeling.
+    dataset = build(tmp_path, ess7=[respondent("EE", 1, hinctnta=float("nan"), hincfel=3),
+                                    respondent("FR", 1, hincfel=8)],
+                    declare_missing=declare_missing)
+
+    assert only(dataset, 2014, "EE")["subjective_income"] == "difficult"
+    assert only(dataset, 2014, "FR")["subjective_income"] == "not declared"
+
+
+@pytest.mark.parametrize(
     ("eisced", "education"),
     [(1, "low"), (2, "low"), (3, "medium"), (4, "medium"), (5, "medium"), (6, "high"), (7, "high")],
 )
