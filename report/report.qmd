@@ -63,6 +63,16 @@ turned into dimensions, indicators and indices [@lazarsfeld1958].
 European Social Survey, round 7 [@ess7; @ess7sddf] and round 11 [@ess11], a
 survey widely used in research [@malnar2025].
 
+::: {#fig-operationalisation}
+
+![](../outputs/figures/fig1_operationalisation.svg){width=100%}
+
+{{< include ../outputs/figures/fig1_operationalisation.source.md >}}
+
+Access to healthcare is measured by the Unmet healthcare need and its Barriers, which are asked only of people who were unable to get care
+
+:::
+
 # Data analysis
 
 *Placeholder, about 3 to 4 pages: to be written in #17.* The statistical
