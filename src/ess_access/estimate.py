@@ -290,12 +290,17 @@ class H2Verdict:
                               "ci_high": self.ci_high, "n": self.n}])
 
 
+def _term(odds_ratios: pd.DataFrame, model: str, term: str) -> pd.Series:
+    """The row of ``term`` in ``model`` of an odds-ratio table."""
+    found = odds_ratios[(odds_ratios["model"] == model) & (odds_ratios["term"] == term)]
+    if len(found) != 1:
+        raise ValueError(f"the odds-ratio table lacks {term} for the model {model!r}")
+    return found.iloc[0]
+
+
 def h2_verdict(odds_ratios: pd.DataFrame, model: str) -> H2Verdict:
     """Apply the pre-registered H2 criterion to ``model`` in an odds-ratio table."""
-    found = odds_ratios[(odds_ratios["model"] == model) & (odds_ratios["term"] == TOP_VS_BOTTOM_INCOME)]
-    if len(found) != 1:
-        raise ValueError(f"the odds-ratio table lacks {TOP_VS_BOTTOM_INCOME} for the model {model!r}")
-    q5 = found.iloc[0]
+    q5 = _term(odds_ratios, model, TOP_VS_BOTTOM_INCOME)
     verdict = ("confirmed" if q5["ci_high"] < 1
                else "inverse gradient" if q5["ci_low"] > 1
                else "refuted")
@@ -309,7 +314,7 @@ RURAL_VS_URBAN = "area: rural"
 H3_BARRIERS = ("geographic_barrier", "waiting_barrier")
 
 
-def _rural_direction(ci_low: float, ci_high: float, odds_ratio: float) -> str:
+def _rural_direction(odds_ratio: float, ci_low: float, ci_high: float) -> str:
     """Whether a Barrier is higher or lower among rural respondents, and whether the CI excludes 1.
 
     A separated term (see ``models.LogitModel.estimable``) has no odds ratio: "not estimable".
@@ -331,11 +336,13 @@ class H3Verdict:
     direction of each odds ratio reported.
     """
 
+    area: str
+    wave: str
     verdict: str
     figures: pd.DataFrame  # one row per Barrier: model, outcome, odds ratio, CI, n, direction
 
     def __str__(self) -> str:
-        lines = [f"H3: {self.verdict}"]
+        lines = [f"H3, {self.area} {self.wave}: {self.verdict}"]
         for figure in self.figures.itertuples():
             lines.append(f"  {figure.model}: odds ratio, rural vs urban, {figure.odds_ratio:.2f} "
                          f"[{figure.ci_low:.2f}, {figure.ci_high:.2f}] (95 % CI, n = {figure.n:,}): "
@@ -344,22 +351,19 @@ class H3Verdict:
 
     def to_frame(self) -> pd.DataFrame:
         """The verdict and its odds ratios, one row per Barrier, for export."""
-        return self.figures.assign(verdict=self.verdict, term=RURAL_VS_URBAN)[
-            ["model", "outcome", "verdict", "term", "odds_ratio", "ci_low", "ci_high", "n", "direction"]]
+        return self.figures.assign(area=self.area, wave=self.wave, verdict=self.verdict, term=RURAL_VS_URBAN)[
+            ["area", "wave", "model", "outcome", "verdict", "term", "odds_ratio", "ci_low", "ci_high", "n", "direction"]]
 
 
 def h3_verdict(odds_ratios: pd.DataFrame, geographic_model: str, waiting_model: str) -> H3Verdict:
     """Apply the pre-registered H3 criterion to the Geographic and Waiting barrier models of one area and wave."""
+    rural_terms = [_term(odds_ratios, model, RURAL_VS_URBAN) for model in (geographic_model, waiting_model)]
     rows = []
-    for model in (geographic_model, waiting_model):
-        found = odds_ratios[(odds_ratios["model"] == model) & (odds_ratios["term"] == RURAL_VS_URBAN)]
-        if len(found) != 1:
-            raise ValueError(f"the odds-ratio table lacks {RURAL_VS_URBAN} for the model {model!r}")
-        rural = found.iloc[0]
+    for model, rural in zip((geographic_model, waiting_model), rural_terms):
         rows.append({"model": model, "outcome": rural["outcome"], "odds_ratio": float(rural["odds_ratio"]),
                      "ci_low": float(rural["ci_low"]), "ci_high": float(rural["ci_high"]),
                      "n": int(rural["n"]),
-                     "direction": _rural_direction(rural["ci_low"], rural["ci_high"], rural["odds_ratio"])})
+                     "direction": _rural_direction(rural["odds_ratio"], rural["ci_low"], rural["ci_high"])})
     figures = pd.DataFrame(rows)
     verdict = "confirmed" if (figures["ci_low"] > 1).any() else "refuted"
-    return H3Verdict(verdict, figures)
+    return H3Verdict(str(rural_terms[0]["area"]), str(rural_terms[0]["waves"]), verdict, figures)

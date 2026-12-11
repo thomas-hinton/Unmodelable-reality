@@ -239,7 +239,7 @@ def rural_odds_ratios(geographic, waiting):
     rows = []
     for model, outcome, (estimate, low, high) in ((GEOGRAPHIC_MODEL, "geographic_barrier", geographic),
                                                    (WAITING_MODEL, "waiting_barrier", waiting)):
-        rows += [{"model": model, "area": "ESS-19", "outcome": outcome, "term": term,
+        rows += [{"model": model, "area": "ESS-19", "waves": "2023", "outcome": outcome, "term": term,
                   "odds_ratio": value[0], "ci_low": value[1], "ci_high": value[2], "n": 30000}
                  for term, value in (("income_quintile: Q5", (0.9, 0.7, 1.1)),
                                      ("area: rural", (estimate, low, high)))]
@@ -268,6 +268,8 @@ def test_h3_verdict_carries_the_odds_ratios_and_the_direction_behind_it():
     assert figures.loc["geographic_barrier", "odds_ratio"] == pytest.approx(0.70)
     assert figures.loc["geographic_barrier", "direction"] == "lower among rural respondents, significant"
     assert figures.loc["waiting_barrier", "direction"] == "higher among rural respondents, not significant"
+    assert (result.area, result.wave) == ("ESS-19", "2023")
+    assert str(result).startswith("H3, ESS-19 2023: refuted")
     assert "0.70 [0.55, 0.89]" in str(result) and "1.10 [0.95, 1.27]" in str(result)
     assert set(result.to_frame()["verdict"]) == {"refuted"}
 

@@ -1,9 +1,9 @@
-model,outcome,verdict,term,odds_ratio,ci_low,ci_high,n,direction,area,wave,gives_the_verdict
-"geographic_barrier, ESS-19, 2014, with Healthcare need, H3 controls",geographic_barrier,refuted,area: rural,1.0903,0.7701,1.5436,34009,"higher among rural respondents, not significant",ESS-19,2014,False
-"waiting_barrier, ESS-19, 2014, with Healthcare need, H3 controls",waiting_barrier,refuted,area: rural,0.793,0.6922,0.9086,34009,"lower among rural respondents, significant",ESS-19,2014,False
-"geographic_barrier, ESS-19, 2023, with Healthcare need, H3 controls",geographic_barrier,refuted,area: rural,1.2622,0.9276,1.7175,30093,"higher among rural respondents, not significant",ESS-19,2023,True
-"waiting_barrier, ESS-19, 2023, with Healthcare need, H3 controls",waiting_barrier,refuted,area: rural,0.7896,0.6911,0.9021,30093,"lower among rural respondents, significant",ESS-19,2023,True
-"geographic_barrier, FR, 2014, with Healthcare need, H3 controls",geographic_barrier,refuted,area: rural,0.392,0.0544,2.8264,1898,"lower among rural respondents, not significant",FR,2014,False
-"waiting_barrier, FR, 2014, with Healthcare need, H3 controls",waiting_barrier,refuted,area: rural,0.9784,0.6654,1.4385,1898,"lower among rural respondents, not significant",FR,2014,False
-"geographic_barrier, FR, 2023, with Healthcare need, H3 controls",geographic_barrier,refuted,area: rural,2.1241,0.818,5.5155,1758,"higher among rural respondents, not significant",FR,2023,False
-"waiting_barrier, FR, 2023, with Healthcare need, H3 controls",waiting_barrier,refuted,area: rural,0.7393,0.5356,1.0204,1758,"lower among rural respondents, not significant",FR,2023,False
+area,wave,model,outcome,verdict,term,odds_ratio,ci_low,ci_high,n,direction,gives_the_verdict
+ESS-19,2014,"geographic_barrier, ESS-19, 2014, with Healthcare need, H3 controls",geographic_barrier,refuted,area: rural,1.0903,0.7701,1.5436,34009,"higher among rural respondents, not significant",False
+ESS-19,2014,"waiting_barrier, ESS-19, 2014, with Healthcare need, H3 controls",waiting_barrier,refuted,area: rural,0.793,0.6922,0.9086,34009,"lower among rural respondents, significant",False
+ESS-19,2023,"geographic_barrier, ESS-19, 2023, with Healthcare need, H3 controls",geographic_barrier,refuted,area: rural,1.2622,0.9276,1.7175,30093,"higher among rural respondents, not significant",True
+ESS-19,2023,"waiting_barrier, ESS-19, 2023, with Healthcare need, H3 controls",waiting_barrier,refuted,area: rural,0.7896,0.6911,0.9021,30093,"lower among rural respondents, significant",True
+FR,2014,"geographic_barrier, FR, 2014, with Healthcare need, H3 controls",geographic_barrier,refuted,area: rural,0.392,0.0544,2.8264,1898,"lower among rural respondents, not significant",False
+FR,2014,"waiting_barrier, FR, 2014, with Healthcare need, H3 controls",waiting_barrier,refuted,area: rural,0.9784,0.6654,1.4385,1898,"lower among rural respondents, not significant",False
+FR,2023,"geographic_barrier, FR, 2023, with Healthcare need, H3 controls",geographic_barrier,refuted,area: rural,2.1241,0.818,5.5155,1758,"higher among rural respondents, not significant",False
+FR,2023,"waiting_barrier, FR, 2023, with Healthcare need, H3 controls",waiting_barrier,refuted,area: rural,0.7393,0.5356,1.0204,1758,"lower among rural respondents, not significant",False
