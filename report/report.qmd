@@ -52,10 +52,91 @@ line ("Source: ESS7 ed. 2.3, ESS11 ed. 4.2, weighted (anweight), N = ...").
 
 # The problem and why it is problematic
 
-*Placeholder, about 1.5 pages: to be written in #15.* The problem is framed with
-Lemieux's four steps of problematisation [@lemieux2012]: shared belief, logical
-inferences, contradicting empirical fact, question. Access to healthcare is
-turned into dimensions, indicators and indices [@lazarsfeld1958].
+France, like most countries of the ESS-19, has a health system that calls
+itself universal. Yet every year some residents say they were *unable* to get a
+medical consultation or treatment they needed. This is the paradox the report
+starts from. We frame it with the four steps of problematisation set out by
+@lemieux2012: a shared belief, the inferences that follow from it, a fact that
+may contradict them, and the question this tension opens.
+
+**Step 1: the shared belief.** European health systems built on solidarity, and
+the French one in particular, are believed to guarantee access to healthcare.
+In France, the *Sécurité sociale* covers every legal resident through the
+*Protection universelle maladie* (PUMa); the *Complémentaire santé solidaire*
+(CSS), which replaced the CMU-C in 2019, gives free or low-cost top-up cover to
+low-income households; and the *100\ % santé* reform, phased in between 2019 and
+2021, removed out-of-pocket costs for a basket of glasses, hearing aids and
+dental prostheses [@lfss2019]. The belief that follows is simple: once
+everybody is insured, the main obstacle to care left is money, and public
+policy has been fighting precisely this obstacle.
+
+**Step 2: the inferences.** If the belief holds, two things should be observed.
+(a) Reducing the financial obstacle should reduce Unmet healthcare need. (b) The
+Unmet healthcare need that remains should mostly hit the poorest, and it
+should do so through cost: the Cost barrier should be the main Barrier, and it
+should follow a social gradient.
+
+**Step 3: a potentially contradicting fact.** Another picture is plausible, and
+the report checks it in the data rather than assuming it: Unmet healthcare need
+does not disappear, but its Barriers shift from cost towards waiting lists and
+unavailable appointments. The French context makes this shift likely. In 2018,
+about 6\ % of the population lived in an area short of general practitioners
+[@legendre2020]; half of the appointments with an ophthalmologist took more
+than 52 days to obtain [@millien2018]; and the Covid-19 pandemic left a backlog
+of postponed care. If the fact is confirmed, the price obstacle has receded only
+to be replaced by another one.
+
+**Step 4: the question.** *If the cost obstacle recedes, why does access to
+healthcare remain unequal?* More precisely: is waiting a socially neutral
+obstacle, a "democratic queue" in which everybody waits alike, or does it
+reproduce social inequality in another form, through time, territory and the
+social capital needed to obtain an appointment? Access to healthcare is not
+observed directly: @fig-operationalisation in Part 2 turns it into dimensions,
+indicators and indices [@lazarsfeld1958].
+
+**Hypotheses and decision rules.** The four hypotheses below, and the rule that
+decides each verdict, were written down before any result was computed, so
+that they cannot be fitted to the results. The report states honestly whether
+each one is confirmed, nuanced or refuted; a well-argued negative result
+counts as much as a positive one.
+
+- **H1, shift of Barriers.** Between 2014 and 2023, the Barriers of Unmet
+  healthcare need shift from cost towards waiting. Tested on Prevalence,
+  separately for France and for the pooled ESS-19: *confirmed* if the Cost
+  barrier Prevalence falls *and* the Waiting barrier Prevalence rises, with
+  non-overlapping 95\ % confidence intervals; *nuanced* if only one of the two
+  movements is observed; *refuted* otherwise.
+- **H2, persistent social gradient of the Waiting barrier.** Waiting is not a
+  democratic queue: the poorest are more often held back by waiting. Tested by
+  weighted logistic regressions on the whole population in 2023, with the
+  Waiting barrier (and, in parallel, the Cost barrier) as the outcome and income
+  quintile (with an "income not declared" category), education, age, gender,
+  Healthcare need, urban/rural and country as predictors: *confirmed* if the
+  odds ratio of the top vs the bottom income quintile is below 1 with a 95\ %
+  confidence interval excluding 1; *refuted* if the gradient is flat. An
+  inverse gradient (the better-off more affected) is reported as a separate,
+  notable finding. A pooled 2014 + 2023 model with a wave × income interaction
+  tells whether the gradient strengthened over time.
+- **H3, territorial effect.** Rural residents are more often held back by
+  distance or waiting. *Confirmed* if the Geographic barrier or the Waiting
+  barrier Prevalence is significantly higher among rural respondents, with
+  Healthcare need held constant.
+- **H4, national context.** Health systems that ration less by price ration
+  more by waiting. Taking the country as a collective with a contextual
+  property [@lazarsfeld1958]: *confirmed* if the Spearman correlation across the
+  ESS-19 countries between the Cost barrier Composition and the Waiting barrier
+  Composition is negative. With only 19 countries, it is read as a tendency, not
+  as a strict significance test.
+
+**Data and original angles.** The analysis uses only the European Social
+Survey: rounds 7 (2014) and 11 (2023), the only two that carry the module on
+social inequalities in health, restricted to the ESS-19, the 19 countries
+present in both. Sources other than the ESS, such as the DREES studies above,
+are cited as bibliographic context only, never analysed as data. Three angles
+make the study original: it looks at a possible change in the *nature* of
+inequality in access to healthcare, from price to time; it treats the country
+as a contextual property of its residents; and it compares the same survey
+module, asked in the same words, nine years apart.
 
 # Presentation and justification of the data
 
