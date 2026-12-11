@@ -14,7 +14,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from ess_access.estimate import AFTER, BEFORE, COMPARISON_GROUP, ESS19, FRANCE, GRADIENT_BARRIERS
+from ess_access.estimate import AFTER, BEFORE, COMPARISON_GROUP, ESS19, FRANCE, GRADIENT_BARRIERS, H4Verdict
 
 # Display names, in the vocabulary of GLOSSARY.md.
 LABELS = {
@@ -240,4 +240,80 @@ def average_predictions_figure(predictions: pd.DataFrame) -> plt.Figure:
     ax.legend(frameon=False, fontsize=8)
     _style(ax)
     fig.tight_layout()
+    return fig
+
+
+def country_scatter_source(country_table: pd.DataFrame) -> str:
+    """Source line of Figure 4: N = the bases of the 19 countries in both waves."""
+    bases = country_table[country_table["indicator"] == "cost_barrier"]
+    return source_line("pspwght within each country", int(bases["n"].sum()),
+                       "respondents of the ESS-19 with an Unmet healthcare need and known reasons, both waves")
+
+
+# Where a country label may sit around its 2023 point, in points, tried in this order.
+_LABEL_OFFSETS = ((4, 3), (4, -10), (-4, 3), (-4, -10), (4, 10), (-4, 10), (4, -17), (-4, -17))
+
+
+def _place_labels(ax: plt.Axes, labels: list[tuple[str, float, float, dict]]) -> None:
+    """Write each label next to its point at the first offset where it overlaps no label already placed."""
+    renderer = ax.figure.canvas.get_renderer()
+    background = {"boxstyle": "square,pad=0.05", "facecolor": "white", "edgecolor": "none", "alpha": 0.8}
+
+    def write(text, x, y, offset, style):
+        return ax.annotate(text, (x, y), xytext=offset, textcoords="offset points", ha="left" if offset[0] > 0
+                           else "right", va="bottom", zorder=3.5, bbox=background, **style)
+
+    placed = []
+    for text, x, y, style in labels:
+        for offset in _LABEL_OFFSETS:
+            label = write(text, x, y, offset, style)
+            box = label.get_window_extent(renderer).expanded(1.05, 1.1)
+            if not any(box.overlaps(other) for other in placed):
+                break
+            label.remove()
+        else:  # no free place: the first one, overlap and all
+            label = write(text, x, y, _LABEL_OFFSETS[0], style)
+            box = label.get_window_extent(renderer)
+        placed.append(box)
+
+
+def country_scatter_figure(country_table: pd.DataFrame, verdicts: dict[int, H4Verdict]) -> plt.Figure:
+    """Figure 4: Cost vs Waiting barrier Composition by country, one arrow from 2014 to 2023.
+
+    ``country_table`` is ``estimate.country_composition``; ``verdicts`` (by
+    wave) give the cross-country Spearman r printed in the legend. 2014 is an
+    open circle, 2023 a filled one; France is drawn in black and bold, the other
+    countries in grey. Each country is labelled at its 2023 point.
+    """
+    compositions = country_table.pivot(index=["area", "wave"], columns="indicator", values="estimate")
+    countries = sorted(country_table["area"].unique(), key=lambda cntry: cntry == FRANCE, reverse=True)
+    fig, ax = plt.subplots(figsize=(6.5, 5.2))
+    labels = []
+    for cntry in countries:
+        if not {(cntry, BEFORE), (cntry, AFTER)} <= set(compositions.index):
+            continue
+        start, end = compositions.loc[(cntry, BEFORE)], compositions.loc[(cntry, AFTER)]
+        france = cntry == FRANCE
+        colour, width, size = ("black", 1.6, 7) if france else ("0.5", 0.8, 5)
+        ax.annotate("", xy=(end["cost_barrier"], end["waiting_barrier"]),
+                    xytext=(start["cost_barrier"], start["waiting_barrier"]),
+                    arrowprops={"arrowstyle": "-|>", "color": colour, "lw": width, "shrinkA": 3, "shrinkB": 3},
+                    zorder=3 if france else 2)
+        ax.plot(start["cost_barrier"], start["waiting_barrier"], "o", markerfacecolor="white",
+                markeredgecolor=colour, markersize=size, zorder=4)
+        ax.plot(end["cost_barrier"], end["waiting_barrier"], "o", color=colour, markersize=size, zorder=4)
+        style = ({"fontsize": 9, "fontweight": "bold", "color": "black"} if france
+                 else {"fontsize": 7, "color": "0.25"})
+        labels.append((AREA_LABELS[cntry] if france else cntry, end["cost_barrier"], end["waiting_barrier"], style))
+    ax.plot([], [], "o", markerfacecolor="white", markeredgecolor="black",
+            label=f"{BEFORE} (Spearman r = {verdicts[BEFORE].spearman_r:.2f})")
+    ax.plot([], [], "o", color="black", label=f"{AFTER} (Spearman r = {verdicts[AFTER].spearman_r:.2f})")
+    ax.set_xlabel("Cost barrier, % of people with an Unmet healthcare need")
+    ax.set_ylabel("Waiting barrier, % of people with an Unmet healthcare need")
+    ax.set_xlim(left=0)
+    ax.legend(loc="lower left", frameon=False, fontsize=8,
+              title="Arrow: 2014 to 2023; France in black", title_fontsize=8)
+    _style(ax)
+    fig.tight_layout()
+    _place_labels(ax, labels)  # after the layout, so that the label boxes are final
     return fig

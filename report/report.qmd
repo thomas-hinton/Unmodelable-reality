@@ -132,6 +132,25 @@ these data: the Waiting barrier peaks in the suburbs of big cities (19.7 % of
 the ESS-19 population in 2023) and is lowest on farms and homes in the
 countryside (10.0 %).
 
+::: {#fig-country-scatter}
+
+![](../outputs/figures/fig4_country_cost_vs_waiting.png){width=80%}
+
+{{< include ../outputs/figures/fig4_country_cost_vs_waiting.source.md >}}
+
+Where the Cost barrier is rare, the Waiting barrier tends to be frequent, and most ESS-19 countries moved from cost towards waiting between 2014 and 2023, France the furthest
+
+:::
+
+**National context (H4, confirmed as a tendency).** Taking the country as a
+collective with a contextual property [@lazarsfeld1958], the Cost barrier and
+Waiting barrier Compositions are negatively correlated across the 19 countries
+(Spearman r = -0.42 in 2014, -0.36 in 2023): a price / waiting trade-off
+between health systems. With 19 countries this is a tendency, not a significant
+result (p = 0.08 and 0.13), and each point rests on 80 to 480 people with an
+Unmet healthcare need. France makes the longest move (Cost barrier 24.0 %
+to 6.1 %, Waiting barrier 48.7 % to 76.5 % of people with an Unmet healthcare need).
+
 # Discussion and conclusion
 
 *Placeholder, about 1.5 pages: to be written in #17.* Ideal types
@@ -163,7 +182,8 @@ countryside (10.0 %).
 
 *Placeholder: from `outputs/tables/h2_odds_ratios.csv` (every H2 model, every
 term) and `h2_interaction_tests.csv`; H3: `h3_odds_ratios.csv` and the
-Prevalence by urban/rural and `domicil`, `h3_prevalence_by_area.csv`.*
+Prevalence by urban/rural and `domicil`, `h3_prevalence_by_area.csv`; H4: the
+country Compositions with their CIs and unweighted n, `h4_country_composition.csv`.*
 
 ## E. Robustness results {.unnumbered}
 
