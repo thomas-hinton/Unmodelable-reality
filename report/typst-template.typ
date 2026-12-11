@@ -42,6 +42,8 @@
   show figure: set block(above: 1.2em, below: 1.2em)
   show figure: set text(size: 0.85em)
   show figure.caption: set text(size: fontsize, weight: "bold")
+  // Long tables (the annexes) break across pages; their header row repeats.
+  show figure.where(kind: "quarto-float-tbl"): set block(breakable: true)
   // APA 7 reference list: hanging indent, ragged right.
   show <refs>: set par(hanging-indent: 1.27cm, justify: false)
 
