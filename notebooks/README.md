@@ -9,30 +9,46 @@ report.
 | Notebook | What it does |
 |---|---|
 | `01_preparation.ipynb` | Builds the analysis dataset (ESS-19, one row per respondent per wave), checks the counts against the ESS documentation, exports the count tables |
-| `02_descriptive_analysis.ipynb` | Weighted Prevalence and Composition, the H1 verdict, the social gradient of France in 2023; Figures 2, 3 and 5 |
-| `03_analyses.ipynb` | Weighted logistic regressions (H2), Lazarsfeld's elaboration, the territorial effect (H3), the national context (H4); Figures 4 and 6 |
+| `02_descriptive_analysis.ipynb` | Weighted Prevalence and Composition, the H1 verdict, the social gradient of France in 2023 |
+| `03_analyses.ipynb` | Weighted logistic regressions (H2), Lazarsfeld's elaboration, the territorial effect (H3), the national context (H4) |
 | `04_robustness_and_synthesis.ipynb` | The five robustness checks and the final synthesis of H1 to H4 |
 
-## Note for the opposing group: the raw data is not included
+## Figure numbers
 
-The raw ESS files are not included: they must be downloaded from the ESS
-Data Portal, <https://ess.sikt.no/en/> (a free account is needed). To rerun the notebooks, download, in SPSS (`.sav`) format with all
-variables:
+The notebooks number the figures after their output files
+(`outputs/figures/figN_*`). The report numbers them in the order they appear:
 
-| File | Edition | DOI |
+| Notebook figure | Output file | In the report |
 |---|---|---|
-| ESS7 (2014) integrated file | 2.3 | <https://doi.org/10.21338/ess7e02_3> |
-| ESS7 sample design data file (SDDF) | 1.2 | <https://doi.org/10.21338/ess7sddfe1_2> |
-| ESS11 (2023) integrated file | 4.2 | <https://doi.org/10.21338/ess11e04_2> |
+| Figure 1 (notebook 02) | `fig1_operationalisation.svg` | Figure 1 |
+| Figure 2 (notebook 02) | `fig2_barrier_composition.png` | Figure 2 |
+| Figure 3 (notebook 02) | `fig3_social_gradient_france_2023.png` | Figure 4 |
+| Figure 4 (notebook 03) | `fig4_country_cost_vs_waiting.png` | Figure 5 |
+| Figure 5 (notebook 02) | `fig5_unmet_healthcare_need_prevalence.png` | Figure 3 |
+| Figure 6 (notebook 03) | `fig6_predicted_barriers_by_income.png` | not in the report |
 
-Put them in `data/raw/ess7/data/`, `data/raw/ess7/sddf/` and
-`data/raw/ess11/data/`, then run the notebooks in order, 01 first (02, 03 and 04
-read the dataset it writes). The notebooks import the project's Python package
-(`src/ess_access/`), where every rule lives (missing codes, Barriers, weights,
-confidence intervals, models); the editions and the coding decisions are
-recorded in `docs/ess-data-facts.md`. Without the raw files, the notebooks can
-still be read as they are, outputs included.
+## Note for the opposing group: rerunning the notebooks
 
-The vocabulary (Unmet healthcare need, Barrier, Cost / Waiting / Geographic /
-Supply barrier, Healthcare need, Prevalence, Composition, ESS-19, Comparison
-group) is defined in the report and in `GLOSSARY.md`.
+The notebooks can be read as they are, outputs included. To rerun them you
+need two things that are not in the notebook files.
+
+**The raw ESS data.** The raw ESS files are not included: they must be
+downloaded from the ESS Data Portal, <https://ess.sikt.no/en/> (a free
+account is needed), in SPSS (`.sav`) format with all variables:
+
+| File | Edition | DOI | Folder |
+|---|---|---|---|
+| ESS7 (2014) integrated file | 2.3 | <https://doi.org/10.21338/ess7e02_3> | `data/raw/ess7/data/` |
+| ESS7 sample design data file (SDDF) | 1.2 | <https://doi.org/10.21338/ess7sddfe1_2> | `data/raw/ess7/sddf/` |
+| ESS11 (2023) integrated file | 4.2 | <https://doi.org/10.21338/ess11e04_2> | `data/raw/ess11/data/` |
+
+**The project's Python package.** The notebooks are thin: every rule
+(missing codes, Barriers, weights, confidence intervals, models) lives in the
+package `ess_access` (`src/ess_access/`), installed with `uv sync` from
+`pyproject.toml` and `uv.lock`. The coding decisions are recorded in
+`docs/ess-data-facts.md`.
+
+Then run the notebooks in order, 01 first: 02, 03 and 04 read the dataset it
+writes.
+
+The vocabulary is defined in the report and in [`GLOSSARY.md`](../GLOSSARY.md).
