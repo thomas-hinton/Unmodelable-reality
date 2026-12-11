@@ -21,5 +21,6 @@ data/processed/**
 /.quarto/
 **/*.quarto_ipynb
 report/report.pdf
+report/annexes.pdf
 report/report.typ
 report/report_files/

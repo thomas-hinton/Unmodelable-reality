@@ -1,0 +1,156 @@
+---
+# Companion document of report.qmd: its annexes, rendered to a separate PDF.
+# Same cover page, running header and layout (typst-template.typ).
+title: "Annexes"
+subtitle: "Is inequality in access to healthcare shifting from price to waiting times? Evidence from ESS7 (2014) and ESS11 (2023)"
+short-title: "Access to healthcare: from price to waiting times? Annexes"
+course: "Unmodelable Reality: Epistemology and Social Science Methods"
+course-code: "EPF S9"
+# `members` also fills the footer. The group has no name: `group` (shown in
+# the running header) is left out.
+members:
+  - "Thomas Hinton"
+  - "Ulysse Long"
+  - "Camille Pech"
+teacher: "Valentin Brunel (IRD / MSH Sud)"
+class: "DEA2"
+date: 2026-12-11
+date-format: "D MMMM YYYY"
+school-year: "EPF Montpellier 2026-2027"
+cover-logo: "assets/epf-logo.png"
+ai-statement: >-
+  The research question, the hypotheses and the methodological choices were
+  decided by the group. Claude Code (Anthropic) was used to write the analysis
+  code, produce the figures and draft parts of the text. The group reviewed,
+  verified and validated everything. The code is available in the project
+  repository.
+part-page-break: false
+lang: en-GB
+format:
+  typst:
+    template-partials:
+      - typst-template.typ
+      - typst-show.typ
+    font-paths:
+      - fonts
+    toc: false
+    fig-cap-location: top
+    tbl-cap-location: top
+---
+
+These annexes go with the report *Is inequality in access to healthcare
+shifting from price to waiting times?* The tables of Annexes B to E are written
+by `uv run annex-tables` from the exported tables of `outputs/tables/`; none of
+them is typed by hand. Annexes A
+and F document the data: they come from the ESS questionnaires, codebooks,
+documentation reports and the ESS11 `mode` variable, as checked and recorded in
+`docs/ess-data-facts.md`.
+
+# A. Variable table {.unnumbered}
+
+| Study variable | ESS variable | Coding in the study |
+|---|---|---|
+| Unmet healthcare need | `medtrun` (E14 / D14) | 1 yes, 0 no; refusal, don't know, no answer missing |
+| Cost barrier | `medtrnp` | marked among people with an Unmet healthcare need; 0 for the others; missing when the reasons are unknown |
+| Waiting barrier | `medtrwl` or `medtrnaa` | waiting list too long, or no appointment available; same rule |
+| Geographic barrier | `medtrnl` | not available where one lives or nearby; same rule |
+| Supply barrier | `medtrwl`, `medtrnaa` or `medtrnl` | robustness check only; same rule |
+| Other reasons | `medtrnt`, `medtroc`, `medtroth` | time off work, other commitments, other; described, not Barriers of the glossary |
+| Healthcare need | `health`, `hlthhmp` | self-rated health (very good … very bad; reference very good) and hampered in daily activities (no, to some extent, a lot; reference no) |
+| Income quintile | `hinctnta` | national deciles paired into Q1 … Q5 (reference Q1), plus "not declared"; Estonia 2014 "not available" |
+| Feeling about income | `hincfel` | living comfortably … very difficult (reference very difficult); robustness check 2 |
+| Education | `eisced` | low (ES-ISCED I–II, reference), medium (IIIb–IV), high (V1–V2) |
+| Age group | `agea` | under 30 (reference), 30–44, 45–59, 60–74, 75+ |
+| Gender | `gndr` | male (reference), female |
+| Urban / rural | `domicil` | urban: big city, suburbs, town or small city (reference); rural: country village, farm or home in the countryside |
+| Country, wave | `cntry`, `essround` | ESS-19 only; country fixed effects (reference Austria) |
+| Weights, design | `pspwght`, `anweight`, `psu`, `stratum` | `pspwght` within a country, `anweight` for the ESS-19; ESS7 design from the SDDF |
+| Interview mode | `mode` (ESS11) | video interviews flagged for robustness check 4 |
+
+: Variables of the study, from the ESS7 and ESS11 questionnaires and codebooks {#tbl-variables}
+
+# B. Count tables {.unnumbered}
+
+{{< include ../outputs/tables/annex_counts.md >}}
+
+: Unweighted counts by country and wave: respondents, people with an Unmet healthcare need, and people citing each Barrier {#tbl-counts}
+
+# C. Income non-response rates {.unnumbered}
+
+{{< include ../outputs/tables/annex_income_non_response.md >}}
+
+: Respondents and share not declaring their income, by country and wave; Estonia 2014 has no income data and is left out {#tbl-income-non-response}
+
+# D. Full regression output {.unnumbered}
+
+Weighted logistic regressions; odds ratios with 95\ % confidence intervals
+clustered by PSU. Reference categories are given in Annex A. A dash marks a term
+absent from the model; "not estimable" a category without any case.
+
+{{< include ../outputs/tables/annex_h2_main.md >}}
+
+: H2, 2023 models with Healthcare need held constant {#tbl-h2-main}
+
+{{< include ../outputs/tables/annex_h2_elaboration.md >}}
+
+: Lazarsfeld's elaboration on the ESS-19 in 2023: models without and with Healthcare need {#tbl-h2-elaboration}
+
+{{< include ../outputs/tables/annex_h2_elaboration_fr.md >}}
+
+: Lazarsfeld's elaboration in France in 2023: models without and with Healthcare need {#tbl-h2-elaboration-fr}
+
+{{< include ../outputs/tables/annex_h2_pooled.md >}}
+
+: H2, pooled 2014 + 2023 models with the wave × income interaction (country × wave fixed effects) {#tbl-h2-pooled}
+
+{{< include ../outputs/tables/annex_h2_interaction_tests.md >}}
+
+: Wald tests of the wave × income interaction {#tbl-h2-interaction}
+
+{{< include ../outputs/tables/annex_h3_models.md >}}
+
+: H3 models, with Healthcare need, income and age held constant {#tbl-h3-models}
+
+{{< include ../outputs/tables/annex_h3_prevalence.md >}}
+
+: H3, Prevalence of the Geographic and Waiting barriers by type of area (a normal-approximation interval can dip below zero for a rare Barrier) {#tbl-h3-prevalence}
+
+{{< include ../outputs/tables/annex_h4_countries.md >}}
+
+: H4, Cost and Waiting barrier Composition by country (% of people with an Unmet healthcare need, 95\ % CI) and unweighted n of people with an Unmet healthcare need and known reasons {#tbl-h4-countries}
+
+# E. Robustness results {.unnumbered}
+
+{{< include ../outputs/tables/annex_robustness.md >}}
+
+: Each robustness check × each hypothesis it touches: main verdict, verdict under the check, and the figures under the check {#tbl-robustness}
+
+{{< include ../outputs/tables/annex_benchmark.md >}}
+
+: France against its benchmark: the equal-weight Comparison group and the 18 countries pooled with `anweight` (check 5) {#tbl-benchmark}
+
+# F. Data-collection mode by country {.unnumbered}
+
+| Country | ESS7 (2014) | ESS11 (2023) | ESS11 video interviews | Mode changed? |
+|---|---|---|---|---|
+| AT | face to face, CAPI | face to face | 1 of 2,354 | no |
+| BE | face to face, CAPI | face to face | 3 of 1,594 | no |
+| CH | face to face, CAPI | face to face + video | 57 of 1,384 (4.1\ %) | yes |
+| DE | face to face, CAPI | face to face | 0 of 2,420 | no |
+| EE | face to face, CAPI | face to face | 0 of 1,293 | no |
+| ES | face to face, PAPI | face to face | 0 of 1,844 | paper → computer only |
+| FI | face to face, CAPI | face to face + video | 419 of 1,563 (26.8\ %) | yes |
+| FR | face to face, CAPI | face to face + video | 72 of 1,771 (4.1\ %) | yes |
+| GB | face to face, CAPI | face to face + video | 44 of 1,684 (2.6\ %) | yes |
+| HU | face to face, CAPI | face to face | 1 of 2,118 | no |
+| IE | face to face, CAPI | face to face | 0 of 2,017 | no |
+| IL | face to face, PAPI | face to face | 0 of 906 | paper → computer only |
+| LT | face to face, PAPI | face to face | 2 of 1,365 | paper → computer only |
+| NL | face to face, CAPI | face to face + video | 78 of 1,695 (4.6\ %) | yes |
+| NO | face to face, CAPI | face to face + video | 647 of 1,337 (48.4\ %) | yes |
+| PL | face to face, PAPI | face to face | 0 of 1,442 | paper → computer only |
+| PT | face to face, CAPI | face to face | 0 of 1,373 | no |
+| SE | face to face, CAPI | face to face + video | 147 of 1,230 (12.0\ %) | yes |
+| SI | face to face, CAPI | face to face | 0 of 1,248 | no |
+
+: Data-collection mode by country and wave, from the ESS7 Documentation Report (ed. 3.2), the ESS11 Country Documentation Report (ed. 4.0) and the ESS11 `mode` variable {#tbl-mode}
