@@ -3,18 +3,23 @@
 Every figure is readable in black and white (grey levels and hatches, never
 colour alone). The title that states the finding is the caption, written in the
 report; the source line is exported next to the figure by ``source_line`` so
-that its N comes from the data. Figures are not tested automatically (spec #2):
-they are checked by running the notebook and rendering the report.
+that its N comes from the data. Figures are checked by running the notebook and
+rendering the report (spec #2). The exception is Figure 1, the operationalisation
+diagram: it shows no data, so its source line is fixed and has no N, and its
+content (``OPERATIONALISATION``) is tested against the preparation module.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+from matplotlib.patches import FancyBboxPatch, Rectangle
 import pandas as pd
 
 from ess_access.estimate import AFTER, BEFORE, COMPARISON_GROUP, ESS19, FRANCE, GRADIENT_BARRIERS, H4Verdict
+from ess_access.prepare import BARRIER_ITEMS
 
 # Display names, in the vocabulary of GLOSSARY.md.
 LABELS = {
@@ -160,9 +165,17 @@ def prevalence_by_country_figure(prevalence: pd.DataFrame,
 
 
 def save(fig: plt.Figure, path: Path, source: str) -> None:
-    """Write the figure as PNG and its source line next to it, as ``<name>.source.md``."""
+    """Write the figure (PNG, or SVG for a vector figure) and its source line next to it, as ``<name>.source.md``.
+
+    An SVG is written without a date and with fixed ids, so that it only
+    changes in git when the figure does.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, dpi=300)
+    if path.suffix == ".svg":
+        with plt.rc_context({"svg.hashsalt": "ess-access"}):
+            fig.savefig(path, metadata={"Date": None})
+    else:
+        fig.savefig(path, dpi=300)
     path.with_suffix(".source.md").write_text(source + "\n", encoding="utf-8")
     plt.close(fig)
 
@@ -316,4 +329,114 @@ def country_scatter_figure(country_table: pd.DataFrame, verdicts: dict[int, H4Ve
     _style(ax)
     fig.tight_layout()
     _place_labels(ax, labels)  # after the layout, so that the label boxes are final
+    return fig
+
+
+# Figure 1: the operationalisation of Access to healthcare (Lazarsfeld 1958).
+
+CONCEPT_NAME = "Access to\nhealthcare"
+CONCEPT_DEFINITION = "the effective\npossibility of\ngetting a medical\nconsultation or\ntreatment when\none needs it"
+
+
+@dataclass(frozen=True)
+class Dimension:
+    """One row of Figure 1: a dimension, the ESS items that indicate it and the index built from them.
+
+    ``filtered`` marks the reasons, asked only of people with an Unmet
+    healthcare need. ``indicator`` replaces the plain list of items when the
+    wording matters; ``items`` is always what the preparation module reads.
+    """
+
+    name: str
+    items: tuple[str, ...]
+    index: str
+    filtered: bool = False
+    indicator: str | None = None
+
+    @property
+    def indicator_text(self) -> str:
+        return self.indicator or ", ".join(self.items)
+
+
+OPERATIONALISATION = (
+    Dimension("Unmet healthcare\nneed", ("medtrun",), "Unmet healthcare need (yes / no)",
+              indicator='medtrun: "unable to get" care\n(not "forgone" care)'),
+    Dimension("Cost barrier", BARRIER_ITEMS["cost_barrier"], "Cost barrier", filtered=True),
+    Dimension("Waiting barrier", BARRIER_ITEMS["waiting_barrier"], "Waiting barrier = medtrwl OR medtrnaa", filtered=True),
+    Dimension("Geographic barrier", BARRIER_ITEMS["geographic_barrier"], "Geographic barrier", filtered=True),
+    Dimension("Supply barrier", BARRIER_ITEMS["supply_barrier"],
+              "Supply barrier = Waiting OR Geographic\n(robustness)", filtered=True),
+    Dimension("Patient-side barriers", ("medtrnt", "medtroc"), "Time off work; other commitments",
+              filtered=True),
+    Dimension("Healthcare need\n(control)", ("health", "hlthhmp"), "Self-rated health; limitation in daily activities"),
+    Dimension("Actual use of care", ("dshltgp", "dshltms"), "Saw a GP; saw a specialist"),
+    Dimension("Social stratification", ("hinctnta", "hincfel", "eisced", "domicil", "agea", "gndr", "mnactic",
+                                        "brncntr"),
+              "Income quintile, education, rural vs urban,\nage group, gender, activity, born in country",
+              indicator="hinctnta / hincfel, eisced, domicil,\nagea, gndr, mnactic, brncntr"),
+    Dimension("Context (H4)", ("cntry",), "Country (contextual property)"),
+)
+
+OPERATIONALISATION_SOURCE = (
+    "Source: ESS7 source main questionnaire and ESS11 source questionnaires (care items E13–E15 / D13–D15); "
+    "variable names of ESS7 ed. 2.3 and ESS11 ed. 4.2. Steps after @lazarsfeld1958."
+)
+
+
+def operationalisation_figure() -> plt.Figure:
+    """Figure 1: imagery -> dimensions -> indicators -> indices, one row per ``OPERATIONALISATION`` dimension.
+
+    Black and white only: the reasons asked only of people with an Unmet
+    healthcare need sit in a dashed, light-grey band labelled as the filter.
+    Meant to be saved as SVG and printed about a third of a page high.
+    """
+    rows = len(OPERATIONALISATION)
+    fig = plt.figure(figsize=(6.5, 3.4))
+    ax = fig.add_axes((0, 0, 1, 1))
+    ax.set_xlim(0, 100)
+    ax.set_ylim(rows + 1.95, -0.1)  # one unit per row; top rows hold the headers
+    ax.axis("off")
+    columns = {"concept": (0.3, 14), "dimension": (16.5, 18), "indicator": (37, 24), "index": (63.5, 36)}
+    headers = {"concept": "1. Imagery", "dimension": "2. Dimensions",
+               "indicator": "3. Indicators (ESS items)", "index": "4. Indices"}
+    for key, (x, width) in columns.items():
+        ax.text(x + width / 2, 0.35, headers[key], ha="center", va="center", fontsize=7.5, fontweight="bold")
+    top = 1.0  # y of the first row's top edge
+
+    def row_y(i: int) -> float:
+        return top + i + (0.55 if i > 0 else 0) + (0.25 if not OPERATIONALISATION[i].filtered and i > 0 else 0)
+
+    filtered = [i for i, d in enumerate(OPERATIONALISATION) if d.filtered]
+    band_top, band_bottom = row_y(filtered[0]) - 0.45, row_y(filtered[-1]) + 1.0
+    ax.add_patch(Rectangle((15.6, band_top), 84.0, band_bottom - band_top, facecolor="0.9", edgecolor="black",
+                           linestyle="--", linewidth=0.7, zorder=0))
+    ax.text(16.3, band_top + 0.22, "Filter: Barriers (E15 / D15) asked only if medtrun = 1 at E14 / D14, "
+            "i.e. only of people with an Unmet healthcare need", fontsize=6.3, fontstyle="italic", va="center")
+    box = {"boxstyle": "round,pad=0,rounding_size=0.25", "facecolor": "white", "edgecolor": "black",
+           "linewidth": 0.6}
+    height = 0.8
+    for i, dim in enumerate(OPERATIONALISATION):
+        y = row_y(i)
+        cells = {"dimension": dim.name, "indicator": dim.indicator_text, "index": dim.index}
+        for key, text in cells.items():
+            x, width = columns[key]
+            ax.add_patch(FancyBboxPatch((x, y), width, height, **box))
+            ax.text(x + 0.8, y + height / 2, text, va="center", ha="left", fontsize=6.3, linespacing=1.05,
+                    fontweight="bold" if key == "dimension" else "normal",
+                    family="monospace" if key == "indicator" and dim.indicator is None else None)
+        for start, end in (("dimension", "indicator"), ("indicator", "index")):
+            x0 = columns[start][0] + columns[start][1]
+            ax.annotate("", xy=(columns[end][0], y + height / 2), xytext=(x0, y + height / 2),
+                        arrowprops={"arrowstyle": "-|>", "color": "black", "lw": 0.6, "mutation_scale": 6})
+        x_concept = columns["concept"][0] + columns["concept"][1]
+        ax.plot([x_concept, x_concept + 1.5, x_concept + 1.5, columns["dimension"][0]],
+                [(top + row_y(rows - 1) + height) / 2] * 2 + [y + height / 2] * 2, color="black", lw=0.5)
+    x, width = columns["concept"]
+    concept_top, concept_bottom = top, row_y(rows - 1) + height
+    ax.add_patch(FancyBboxPatch((x, concept_top), width, concept_bottom - concept_top,
+                                **{**box, "linewidth": 1.0}))
+    ax.text(x + width / 2, (concept_top + concept_bottom) / 2 - 1.1, CONCEPT_NAME, ha="center", va="center",
+            fontsize=8, fontweight="bold")
+    ax.text(x + width / 2, (concept_top + concept_bottom) / 2 + 0.7, CONCEPT_DEFINITION, ha="center", va="center",
+            fontsize=6.3, fontstyle="italic", linespacing=1.1)
     return fig
