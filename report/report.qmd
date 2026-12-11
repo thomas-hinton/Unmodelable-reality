@@ -63,26 +63,26 @@ may contradict them, and the question this tension opens.
 the French one in particular, are believed to guarantee access to healthcare.
 In France, the *Sécurité sociale* covers every legal resident through the
 *Protection universelle maladie* (PUMa); the *Complémentaire santé solidaire*
-(CSS), which replaced the CMU-C in 2019, gives free or low-cost top-up cover to
-low-income households; and the *100\ % santé* reform, phased in between 2019 and
-2021, removed out-of-pocket costs for a basket of glasses, hearing aids and
-dental prostheses [@lfss2019]. The belief that follows is simple: once
+(CSS), which replaced the CMU-C and the ACS in 2019, gives free or low-cost
+top-up cover to low-income households; and the *100\ % santé* reform, phased in
+between 2019 and 2021, removed out-of-pocket costs for a basket of glasses,
+hearing aids and dental prostheses. Both were created by the same law
+[@lfss2019]. The belief that follows is simple: once
 everybody is insured, the main obstacle to care left is money, and public
 policy has been fighting precisely this obstacle.
 
 **Step 2: the inferences.** If the belief holds, two things should be observed.
 (a) Reducing the financial obstacle should reduce Unmet healthcare need. (b) The
-Unmet healthcare need that remains should mostly hit the poorest, and it
-should do so through cost: the Cost barrier should be the main Barrier, and it
-should follow a social gradient.
+Unmet healthcare need that remains should mostly hit the poorest, through
+cost: the Cost barrier should follow a social gradient.
 
 **Step 3: a potentially contradicting fact.** Another picture is plausible, and
 the report checks it in the data rather than assuming it: Unmet healthcare need
 does not disappear, but its Barriers shift from cost towards waiting lists and
 unavailable appointments. The French context makes this shift likely. In 2018,
 about 6\ % of the population lived in an area short of general practitioners
-[@legendre2020]; half of the appointments with an ophthalmologist took more
-than 52 days to obtain [@millien2018]; and the Covid-19 pandemic left a backlog
+[@legendre2020]; in 2016–2017, the median wait for an appointment with an
+ophthalmologist was 52 days [@millien2018]; and the Covid-19 pandemic left a backlog
 of postponed care. If the fact is confirmed, the price obstacle has receded only
 to be replaced by another one.
 
