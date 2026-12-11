@@ -12,6 +12,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+from scipy.stats import spearmanr
 
 with warnings.catch_warnings():
     # samplics warns on import that it is archived; it is still the pinned library.
@@ -19,6 +20,7 @@ with warnings.catch_warnings():
     from samplics import PopParam, TaylorEstimator
 
 from ess_access.prepare import BARRIER_ITEMS, ESS19_TOTAL, SINGLE_ITEMS
+from ess_access.verify_raw_data import ESS_19
 
 # The Barriers and the single reason items (kept for the robustness checks).
 REASONS = (*BARRIER_ITEMS, *SINGLE_ITEMS)
@@ -367,3 +369,79 @@ def h3_verdict(odds_ratios: pd.DataFrame, geographic_model: str, waiting_model: 
     figures = pd.DataFrame(rows)
     verdict = "confirmed" if (figures["ci_low"] > 1).any() else "refuted"
     return H3Verdict(str(rural_terms[0]["area"]), str(rural_terms[0]["waves"]), verdict, figures)
+
+
+# H4 (spec #2): the country as a collective with a contextual property (Lazarsfeld).
+H4_BARRIERS = ("cost_barrier", "waiting_barrier")
+
+
+def country_composition(dataset: pd.DataFrame, indicators: tuple[str, ...] = H4_BARRIERS) -> pd.DataFrame:
+    """Weighted Composition of ``indicators`` in each country and wave, with ``pspwght``.
+
+    The base is the respondents with an Unmet healthcare need whose reasons are
+    known; ``n`` (often small) is their unweighted number. One row per
+    country, wave and indicator, in the columns of ``composition``; no
+    Comparison group or ESS-19 row.
+    """
+    rows = [{"measure": COMPOSITION.name, "unit": COMPOSITION.unit, "indicator": indicator, "area": cntry,
+             "wave": wave, **_estimate(frame, indicator, COUNTRY_WEIGHT, among_unmet=True)}
+            for (wave, cntry), frame in dataset.groupby(["wave", "cntry"]) for indicator in indicators]
+    return pd.DataFrame(rows, columns=list(TABLE_COLUMNS))
+
+
+@dataclass(frozen=True)
+class H4Verdict:
+    """The H4 verdict for one wave, with the country Compositions behind it.
+
+    H4 is "confirmed" if the Spearman correlation across the ESS-19 countries
+    between the Cost barrier Composition and the Waiting barrier Composition is
+    negative (where cost holds few people back, waiting holds many back);
+    "refuted" if it is positive or zero. With 19 countries it reads as a
+    tendency, not a strict significance test; the p-value is reported only.
+    """
+
+    wave: int
+    verdict: str
+    spearman_r: float
+    p_value: float
+    figures: pd.DataFrame  # one row per country: area, cost_barrier, waiting_barrier, n
+
+    @property
+    def n_countries(self) -> int:
+        return len(self.figures)
+
+    def __str__(self) -> str:
+        lines = [f"H4, {self.wave}: {self.verdict}",
+                 f"  Spearman r = {self.spearman_r:.2f} across {self.n_countries} countries "
+                 f"(p = {self.p_value:.2f}, a tendency, not a strict test)",
+                 f"  Composition, {COMPOSITION_UNIT}; n = unweighted people with an Unmet healthcare need:"]
+        for figure in self.figures.itertuples():
+            lines.append(f"  {figure.area}: Cost barrier {figure.cost_barrier:.1f} %, "
+                         f"Waiting barrier {figure.waiting_barrier:.1f} % (n = {figure.n:,})")
+        return "\n".join(lines)
+
+    def to_frame(self) -> pd.DataFrame:
+        """The verdict and the country Compositions behind it, one row per country, for export."""
+        return self.figures.assign(wave=self.wave, verdict=self.verdict, spearman_r=self.spearman_r,
+                                   p_value=self.p_value, n_countries=self.n_countries)[
+            ["wave", "verdict", "spearman_r", "p_value", "n_countries", "area", "cost_barrier",
+             "waiting_barrier", "n"]]
+
+
+def h4_verdict(country_table: pd.DataFrame, wave: int) -> H4Verdict:
+    """Apply the pre-registered H4 criterion to the country Compositions of ``wave``.
+
+    ``country_table`` is ``country_composition`` (or ``composition``: its
+    pooled rows, Comparison group and ESS-19, are left out).
+    """
+    rows = country_table[(country_table["wave"] == wave) & country_table["area"].isin(ESS_19)
+                         & country_table["indicator"].isin(H4_BARRIERS)]
+    figures = rows.pivot(index="area", columns="indicator", values="estimate")[list(H4_BARRIERS)]
+    figures["n"] = rows[rows["indicator"] == H4_BARRIERS[0]].set_index("area")["n"].astype(int)
+    figures = figures.dropna().reset_index()
+    figures.columns.name = None
+    if len(figures) < 3:
+        raise ValueError(f"H4 needs the Cost and Waiting barrier Composition of at least 3 countries in {wave}")
+    r, p_value = spearmanr(figures["cost_barrier"], figures["waiting_barrier"])
+    verdict = "confirmed" if r < 0 else "refuted"
+    return H4Verdict(wave, verdict, float(r), float(p_value), figures)

@@ -8,8 +8,8 @@ answers worked out by hand.
 import pandas as pd
 import pytest
 
-from ess_access.estimate import (composition, h1_verdict, h2_verdict, h3_verdict, prevalence,
-                                 prevalence_by_group)
+from ess_access.estimate import (composition, country_composition, h1_verdict, h2_verdict, h3_verdict,
+                                 h4_verdict, prevalence, prevalence_by_group)
 from ess_access.verify_raw_data import ESS_19
 
 BARRIERS = ["cost_barrier", "waiting_barrier", "geographic_barrier", "supply_barrier"]
@@ -318,3 +318,73 @@ def test_prevalence_by_group_is_weighted_within_each_income_quintile_of_france_2
     assert list(table["level"].unique()) == ["Q1", "not declared"]
     assert set(table["group"]) == {"income_quintile"}
     assert set(table["weight"]) == {"pspwght"}
+
+
+def test_country_composition_is_weighted_within_each_country_and_wave_among_people_with_an_unmet_healthcare_need():
+    rows = [
+        # FR 2014: of two people with an Unmet healthcare need, the one citing cost weighs 3: 3 / 4 = 75 %.
+        person("FR", 2014, unmet=1, barriers=["cost_barrier"], weight=3.0),
+        person("FR", 2014, unmet=1, barriers=["waiting_barrier"], weight=1.0),
+        # People without an Unmet healthcare need are outside the base.
+        *[person("FR", 2014, unmet=0) for _ in range(5)],
+        # DE 2023: one of two cites waiting, unweighted 50 %.
+        person("DE", 2023, unmet=1, barriers=["waiting_barrier"]),
+        person("DE", 2023, unmet=1, barriers=["geographic_barrier"]),
+        person("DE", 2023, unmet=0),
+    ]
+    table = country_composition(dataset(rows))
+    assert row(table, "cost_barrier", "FR", 2014)["estimate"] == pytest.approx(75.0)
+    assert row(table, "waiting_barrier", "FR", 2014)["estimate"] == pytest.approx(25.0)
+    assert row(table, "cost_barrier", "FR", 2014)["n"] == 2
+    assert row(table, "waiting_barrier", "DE", 2023)["estimate"] == pytest.approx(50.0)
+    assert row(table, "waiting_barrier", "DE", 2023)["n"] == 2
+    # Only countries, only the Cost and Waiting barriers, each weighted with pspwght.
+    assert set(table["area"]) == {"FR", "DE"}
+    assert set(table["indicator"]) == {"cost_barrier", "waiting_barrier"}
+    assert set(table["weight"]) == {"pspwght"}
+    assert set(table["unit"]) == {"% of people with an Unmet healthcare need"}
+
+
+def country_compositions(cost, waiting, wave=2023):
+    """A country-level Composition table: one country per pair of Cost and Waiting barrier shares."""
+    countries = ESS_19[:len(cost)]
+    rows = []
+    for cntry, cost_share, waiting_share in zip(countries, cost, waiting):
+        for indicator, share in (("cost_barrier", cost_share), ("waiting_barrier", waiting_share)):
+            rows.append({"measure": "Composition", "indicator": indicator, "area": cntry, "wave": wave,
+                         "estimate": share, "ci_low": share - 5, "ci_high": share + 5, "n": 40})
+    return pd.DataFrame(rows)
+
+
+@pytest.mark.parametrize("waiting, r, verdict", [
+    # The lower the Cost barrier, the higher the Waiting barrier: a price / waiting trade-off.
+    ((40, 30, 20, 10), -1.0, "confirmed"),
+    # Both rise together: no trade-off.
+    ((10, 20, 30, 40), 1.0, "refuted"),
+    # Ranks (2, 4, 1, 3) against (1, 2, 3, 4): sum of squared rank gaps 10, r = 1 - 6 * 10 / (4 * 15) = 0.
+    ((20, 40, 10, 30), 0.0, "refuted"),
+])
+def test_h4_verdict_follows_the_pre_registered_criterion(waiting, r, verdict):
+    result = h4_verdict(country_compositions(cost=(5, 10, 15, 20), waiting=waiting), wave=2023)
+    assert result.spearman_r == pytest.approx(r, abs=1e-12)
+    assert result.verdict == verdict
+
+
+def test_h4_verdict_uses_only_the_countries_of_its_wave_and_carries_the_figures_behind_it():
+    table = pd.concat([
+        country_compositions(cost=(5, 10, 15, 20), waiting=(40, 30, 20, 10), wave=2023),
+        country_compositions(cost=(5, 10, 15, 20), waiting=(10, 20, 30, 40), wave=2014),
+        # Pooled areas are not countries: left out even if present.
+        country_compositions(cost=(99,), waiting=(99,), wave=2023).assign(area="ESS-19"),
+    ])
+    result = h4_verdict(table, wave=2023)
+    assert (result.wave, result.verdict, result.n_countries) == (2023, "confirmed", 4)
+    figures = result.figures.set_index("area")
+    assert list(figures.columns[:2]) == ["cost_barrier", "waiting_barrier"]
+    assert figures.loc["AT", "waiting_barrier"] == pytest.approx(40)
+    assert figures.loc["AT", "n"] == 40
+    text = str(result)
+    assert text.startswith("H4, 2023: confirmed")
+    assert "Spearman r = -1.00 across 4 countries" in text
+    assert "AT: Cost barrier 5.0 %, Waiting barrier 40.0 % (n = 40)" in text
+    assert set(result.to_frame()["verdict"]) == {"confirmed"}
