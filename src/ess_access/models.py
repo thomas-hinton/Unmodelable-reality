@@ -36,6 +36,9 @@ HEALTHCARE_NEED = {"self-rated health": ("health", SELF_RATED_HEALTH),
 # category of its own, because income non-response is socially patterned.
 SOCIAL_POSITION = ("income_quintile", "education", "age_group", "gender", "area")
 INCOME = "income_quintile"
+# H3 (issue #11): rural vs urban, controlling for income quintile and age group
+# (and Healthcare need and country, as in every model); urban is the reference.
+H3_PREDICTORS = ("area", "income_quintile", "age_group")
 COUNTRY, COUNTRY_BY_WAVE = "country", "country × wave"
 
 
@@ -46,13 +49,16 @@ class ModelSpec:
     With two waves, the model is the pooled one: income interacts with the
     later wave, and country × wave fixed effects absorb the wave itself.
     ``healthcare_need`` false leaves the Healthcare need controls out, for the
-    Lazarsfeld elaboration; the sample stays the same.
+    Lazarsfeld elaboration; the sample stays the same. ``predictors`` are the
+    social-position variables of the model: all of them by default (H2), fewer
+    for H3 (``H3_PREDICTORS``).
     """
 
     outcome: str
     area: str
     waves: tuple[int, ...] = (2023,)
     healthcare_need: bool = True
+    predictors: tuple[str, ...] = SOCIAL_POSITION
 
     @property
     def pooled_waves(self) -> bool:
@@ -70,7 +76,8 @@ class ModelSpec:
     @property
     def name(self) -> str:
         controls = "with Healthcare need" if self.healthcare_need else "without Healthcare need"
-        return f"{self.outcome}, {self.area}, {self.wave_label}, {controls}"
+        name = f"{self.outcome}, {self.area}, {self.wave_label}, {controls}"
+        return name if self.predictors == SOCIAL_POSITION else f"{name}, H3 controls"
 
 
 def model_frame(dataset: pd.DataFrame, spec: ModelSpec) -> pd.DataFrame:
@@ -88,7 +95,7 @@ def model_frame(dataset: pd.DataFrame, spec: ModelSpec) -> pd.DataFrame:
         frame = frame[frame["cntry"] == spec.area]
     frame = frame.assign(**{name: code_labels(frame[column], labels)
                             for name, (column, labels) in HEALTHCARE_NEED.items()})
-    frame = frame.dropna(subset=[spec.outcome, *SOCIAL_POSITION, *HEALTHCARE_NEED, spec.weight])
+    frame = frame.dropna(subset=[spec.outcome, *spec.predictors, *HEALTHCARE_NEED, spec.weight])
     if frame["psu"].isna().any():
         raise ValueError(f"{spec.name}: some respondents have no psu, so the standard errors "
                          "cannot be clustered")
@@ -108,7 +115,7 @@ def _dummies(values: pd.Series, name: str) -> pd.DataFrame:
 
 def design_matrix(frame: pd.DataFrame, spec: ModelSpec) -> pd.DataFrame:
     """The predictors of ``spec`` for the respondents of ``frame``, without the intercept."""
-    parts = [_dummies(frame[variable], variable) for variable in SOCIAL_POSITION]
+    parts = [_dummies(frame[variable], variable) for variable in spec.predictors]
     if spec.healthcare_need:
         parts += [_dummies(frame[name], name) for name in HEALTHCARE_NEED]
     if spec.pooled_waves:

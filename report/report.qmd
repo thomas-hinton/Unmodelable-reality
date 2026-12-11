@@ -122,6 +122,16 @@ gradient (0.21 [0.11, 0.41]).
 from `outputs/tables/h2_verdict.csv` and `h2_key_odds_ratios.csv` (Figure 6,
 `fig6_predicted_barriers_by_income.png`, is exported if the page budget allows it).*
 
+**Territory (H3, refuted).** With Healthcare need, income and age held
+constant, rural respondents of the ESS-19 are not significantly more often held
+back by distance in 2023 (Geographic barrier, rural vs urban: odds ratio 1.26,
+95 % CI [0.93, 1.72]), and they are *less* often held back by waiting (0.79
+[0.69, 0.90]). In France the Geographic barrier points the same way (2.12
+[0.82, 5.52]) but rests on 20 cases. Waiting lists are an urban obstacle in
+these data: the Waiting barrier peaks in the suburbs of big cities (19.7 % of
+the ESS-19 population in 2023) and is lowest on farms and homes in the
+countryside (10.0 %).
+
 # Discussion and conclusion
 
 *Placeholder, about 1.5 pages: to be written in #17.* Ideal types
@@ -152,7 +162,8 @@ from `outputs/tables/h2_verdict.csv` and `h2_key_odds_ratios.csv` (Figure 6,
 ## D. Full regression output {.unnumbered}
 
 *Placeholder: from `outputs/tables/h2_odds_ratios.csv` (every H2 model, every
-term) and `h2_interaction_tests.csv`.*
+term) and `h2_interaction_tests.csv`; H3: `h3_odds_ratios.csv` and the
+Prevalence by urban/rural and `domicil`, `h3_prevalence_by_area.csv`.*
 
 ## E. Robustness results {.unnumbered}
 
