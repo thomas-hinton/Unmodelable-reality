@@ -152,7 +152,7 @@ science [@malnar2025].
 interviewer reading the questions and showing a card. In ESS7, Spain, Israel,
 Lithuania and Poland used paper questionnaires and the others a computer; in
 ESS11 all used a computer, and seven countries (Switzerland, Finland, France,
-Great Britain, the Netherlands, Norway and Sweden) added video interviews (4 %
+Great Britain, the Netherlands, Norway and Sweden) added video interviews (4\ %
 of the French ones). The labels "2014" and "2023" are those of the rounds:
 fieldwork ran from August 2014 to December 2015 and from March 2023 to December
 2024, depending on the country (France: October 2014 to March 2015, August 2023
@@ -172,7 +172,7 @@ and 30,638 in 2023, among them 1,917 and 1,771 in France.
 **How it is organised.** One row per respondent, one variable per item, with
 the same names in both rounds (`medtrun`, then `medtrnp`, `medtrwl`,
 `medtrnaa`, `medtrnl` for the Barrier items). Non-answers carry declared
-missing codes (7, 8, 9; 77, 88, 99 for income). Each reason is a 0/1 item on
+missing codes (6 not applicable, 7, 8, 9; 77, 88, 99 for income). Each reason is a 0/1 item on
 which people never asked also get 0, so the Barriers are always derived from
 `medtrun`, never from the items alone. Each respondent has weights
 (`pspwght`, post-stratified on gender, age, education and region;
@@ -220,31 +220,32 @@ or a French specificity would be partly compared with itself, and large
 countries must not dominate it; the population-weighted estimate is a
 robustness check.
 
-**Weights and inference.** Following the ESS guidance, estimates within a
-country use `pspwght` and pooled ESS-19 estimates use `anweight`, which gives
-each country its population weight. 95 % confidence intervals are design-based:
+**Weights and inference.** Estimates within a country use `pspwght`, and
+pooled ESS-19 estimates `anweight`, which gives each country its population
+weight; the ESS guide recommends `anweight` everywhere, and within a country
+both give the same estimates. 95\ % confidence intervals are design-based:
 Taylor linearisation with `psu`, `stratum` and the weight, the people with an
 Unmet healthcare need being treated as a domain of the whole sample. The planned
 fallback, standard errors clustered by country, was not needed: every ESS-19
-country has design information in both rounds. The regressions (H2, H3) are weighted logistic
-models with standard errors clustered by PSU, the practical equivalent of
-Taylor linearisation in the software available.
+country has design information in both rounds. The regressions (H2, H3) are a compromise:
+weighted logistic models with standard errors clustered by PSU, which ignore
+the strata and are therefore slightly conservative.
 
 **Limits.** Each limit below bounds what the data can say, and we state which
 way it pulls.
 
 - *The filter makes the Barrier bases small.* The Barriers are asked only of
-  people with an Unmet healthcare need: 348 French respondents in 2014 and
-  339 in 2023. The French Waiting barrier Composition of 2023 has a 95 % CI
-  of 71 % to 82 %: a modest change cannot be told from noise.
-- *Multiple answers.* A respondent can cite several Barriers (22 % of people
+  people with an Unmet healthcare need: 345 French respondents with known
+  reasons in 2014 and 339 in 2023. The French Waiting barrier Composition of 2023 has a 95\ % CI
+  of 71\ % to 82\ %: a modest change cannot be told from noise.
+- *Multiple answers.* A respondent can cite several Barriers (22\ % of people
   with an Unmet healthcare need cite two or more, in each round), so
-  Composition shares do not add up to 100 % and are read one Barrier at a time.
+  Composition shares do not add up to 100\ % and are read one Barrier at a time.
 - *Self-report.* Unmet healthcare need is a perception, not an observed
   event. The
-  threshold at which one feels a "need" for care varies by social class:
-  working-class respondents tend to report fewer needs, so the social
-  gradient is probably underestimated, and holding Healthcare need constant
+  threshold at which one feels a "need" for care may vary by social class:
+  if working-class respondents report fewer needs for the same health, the
+  social gradient is underestimated, and holding Healthcare need constant
   corrects this only in part, as self-rated health is a perception too.
 - *"Unable" is not "forgone".* The question asks whether one was *unable* to
   get care, an obstacle met; forgone care also covers people who gave up
@@ -253,10 +254,10 @@ way it pulls.
 - *Comparability between 2014 and 2023.* The wording is identical, but the
   context is not. Seven countries, France included, added video interviews in
   2023: robustness checks drop the video interviews, then Norway, Finland and
-  Sweden (10 % or more of them); the paper-to-computer switch in four
+  Sweden (10\ % or more of them); the paper-to-computer switch in four
   countries changes the instrument, not the mode. The 2023 window covers the
   post-Covid catch-up of postponed care, which lengthens waiting lists, and
-  the 2022–23 inflation, which tightens budgets; in France, *100 % santé* and
+  the 2022–23 inflation, which tightens budgets; in France, *100\ % santé* and
   the CSS came in between [@lfss2019]. A change between rounds is a change of
   period, not the effect of one cause.
 - *The population covered.* Nursing homes and other institutions, whose
@@ -265,20 +266,22 @@ way it pulls.
   healthcare need is probably underestimated, most of all among those who
   need care most.
 - *Which care was missed is unknown.* The ESS does not say whether the care
-  was a GP visit, a specialist, dental or optical care. Yet in France
-  cost-related unmet need concerns mostly dental and optical care, the
-  basket *100 % santé* targets [@lfss2019]: a falling Cost barrier and a
-  rising Waiting barrier need not involve the same care.
-- *Income non-response.* 16 % of respondents in 2014 and 17 % in 2023 do not
-  declare their income (France 2023: 11 %; Israel 2023: 49 %). They are kept
+  was a GP visit, a specialist, dental or optical care. Yet the French
+  reform that cut costs, *100\ % santé*, targets glasses, hearing aids and
+  dental prostheses [@lfss2019]: a falling Cost barrier may concern that
+  care and a rising Waiting barrier other care, such as specialists.
+- *Income non-response.* 16\ % of respondents in 2014 (Estonia excluded) and 17\ % in 2023 do not
+  declare their income (France 2023: 11\ %; Israel 2023: 49\ %). They are kept
   in an "income not declared" category, since dropping them would bias the
   gradient if they differ from the others. The ESS withheld Estonia's 2014
-  income data: Estonia 2014 is left out of the income models.
+  income data: they form a distinct "not available" category, Estonia 2014
+  is left out of the income models, and subjective income (`hincfel`)
+  replaces it there.
 - *Small numbers behind country aggregates.* For H4 each country's
   Composition rests on 80 to 480 people with an Unmet healthcare need, and the
   correlation on 19 points: it is read as a tendency, not a test.
-- *Israel.* Israel fielded the same module with the same design in both
-  rounds and is kept; hence "ESS-19", never "Europe".
+- *Israel.* Israel fielded the same module, with the same random-probability,
+  face-to-face design, in both rounds and is kept; hence "ESS-19", never "Europe".
 
 # Data analysis
 
